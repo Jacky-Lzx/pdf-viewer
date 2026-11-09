@@ -87,7 +87,7 @@ def run(binary):
                 time.sleep(0.3)
                 chapter("strasse")
                 expect(2, "bounded title remains usable in the compact window")
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 expect(1, "chapter confirmation releases reading keys")
                 keyboard.key("r", ctrl=True)
                 time.sleep(0.5)

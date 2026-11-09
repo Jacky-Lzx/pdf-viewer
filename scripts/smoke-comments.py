@@ -158,7 +158,7 @@ def run(binary):
                 expect(1)
                 toggle_filter(3)  # Current page: reply lives on the other page.
                 keyboard.key(0xFF1B)
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 expect(0)
                 keyboard.key("m", ctrl=True, shift=True)
                 toggle_filter(2)  # Marked only; retain the root as context.

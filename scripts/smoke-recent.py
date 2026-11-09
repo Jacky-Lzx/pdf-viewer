@@ -178,7 +178,7 @@ def run(binary):
                 keyboard.key(0xFF0D)
                 time.sleep(0.3)
                 keyboard.key(0xFF1B)
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 expect(paths[-1], 4, "empty results do not navigate or open a stale document; Escape restores navigation")
 
                 keyboard.x11.XResizeWindow(keyboard.display, window, 240, 240)
@@ -197,7 +197,7 @@ def run(binary):
                 keyboard.key(0xFF0D)
                 assert keyboard.clipboard() == str(paths[0]), "Copy keeps the full selected path at minimum size"
                 keyboard.key(0xFF09); keyboard.key(0xFF0D)
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 expect(paths[-2], 3, "Enter on Cancel closes the picker without opening its selected result")
                 picker("alpha")
                 keyboard.key(0xFF09); keyboard.key(0xFF09); keyboard.key(0xFF09); keyboard.key(0xFF0D)

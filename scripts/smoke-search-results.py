@@ -140,7 +140,7 @@ def run(binary):
 
                 # Results focuses the selected match without traversing the
                 # long outline and bookmarks or changing the reading page.
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 expect(78, "read a different page while retaining the selected match")
                 keyboard.key("f", ctrl=True)
                 keyboard.key("a", ctrl=True)
@@ -183,7 +183,7 @@ def run(binary):
                 assert not selected_result(540), "manual list scrolling must remain in place"
                 results()
                 position = wait_for(lambda: selected_result(540), "Results restores the current row")
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 expect(78, "navigate away without changing the search selection")
                 keyboard.click(position)
                 expect(79, "the revealed selected row has a working click target")

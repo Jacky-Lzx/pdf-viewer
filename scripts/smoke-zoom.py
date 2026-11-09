@@ -107,7 +107,7 @@ def run(binary):
                 expect(0.5)
                 keyboard.key("j", shift=True)
                 expect(0.5, page=1)
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 expect(0.5)
 
                 burst("175%", click=True)
@@ -120,7 +120,7 @@ def run(binary):
                 assert copied() == "250", "repeating the shortcut preserves the zoom draft"
                 burst("J", escape=True)
                 expect(2.25, page=1)
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 keyboard.key("c", shift=True)
                 open_zoom()
                 text("150")

@@ -80,7 +80,7 @@ def run(binary):
                 counted(9999999)
                 keyboard.key("j", shift=True)
                 expect(1, "large search count resolves directly and leaves no numeric prefix")
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 expect(0, "return before reverse wrap")
                 keyboard.key("n", shift=True)
                 expect(5, "default insensitive substring includes Rustacean on final page")

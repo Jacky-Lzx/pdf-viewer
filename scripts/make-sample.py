@@ -11,14 +11,14 @@ PAGES = [
     ("A little room to read.", "WELCOME TO PAGEWING", [
         "A native PDF reader, written in Rust.",
         "Designed for Linux and macOS. Made for your keyboard.",
-        "", "Press j and k to scroll. Press J and K to turn pages.",
+        "", "Press j and k to scroll. Press ] and [ to turn pages.",
         "Type gg for the first page, or G for the last.",
         "Type 3G to jump directly to page three.",
         "", "Press ? whenever you want the keyboard reference.",
     ]),
     ("Find your way.", "NAVIGATION", [
         "j / k / h / l     Scroll in four directions.",
-        "J / K             Next / previous page.",
+        "] / [             Next / previous page.",
         "gg / G            First / last page.",
         "42G               Jump to page 42.",
         "Ctrl+d / Ctrl+u   Move half a screen.",

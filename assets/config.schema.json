@@ -346,7 +346,7 @@
           }
         },
         "history_back": {
-          "description": "Jump history back. Replaces all default bindings; [] disables this action.",
+          "description": "Back to previous view. Replaces all default bindings; [] disables this action.",
           "type": "array",
           "items": {
             "type": "string",
@@ -354,7 +354,7 @@
           }
         },
         "history_forward": {
-          "description": "Jump history forward. Replaces all default bindings; [] disables this action.",
+          "description": "Forward to next view. Replaces all default bindings; [] disables this action.",
           "type": "array",
           "items": {
             "type": "string",

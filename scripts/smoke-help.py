@@ -131,13 +131,13 @@ def run(binary):
                 for _ in range(4):
                     keyboard.key(TAB)
                 keyboard.key(ENTER)
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 expect(1)
 
                 burst("?missing action")
                 # Empty results disable Copy, leaving Close directly after input.
                 keyboard.key(TAB); keyboard.key(ENTER)
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 expect(0)
                 keyboard.key("w", ctrl=True)
                 time.sleep(0.3)

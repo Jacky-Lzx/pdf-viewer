@@ -109,8 +109,8 @@ night = []
 | `half_up` | Half screen up |
 | `scroll_down` | Scroll down without turning pages |
 | `scroll_up` | Scroll up without turning pages |
-| `history_back` | Jump history back |
-| `history_forward` | Jump history forward |
+| `history_back` | Back to previous view（默认 `Shift+H`、`Alt+ArrowLeft`） |
+| `history_forward` | Forward to next view（默认 `Shift+K`、`Alt+ArrowRight`、`Ctrl+I`） |
 | `next_bookmark` | Next bookmark |
 | `previous_bookmark` | Previous bookmark |
 | `next_chapter` | Next chapter start (`Alt+ArrowDown`) |

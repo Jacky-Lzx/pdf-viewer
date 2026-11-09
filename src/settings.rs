@@ -230,8 +230,8 @@ pub fn commands() -> &'static [Command] {
                 "previous_page",
                 "Previous page",
                 false,
-                "Shift+K",
-                "Shift+K|Shift+H|PageUp|OpenBracket",
+                "PageUp",
+                "PageUp|OpenBracket",
             ),
             ("first_page", "First page", false, "Home", "Home"),
             (
@@ -267,17 +267,17 @@ pub fn commands() -> &'static [Command] {
             ),
             (
                 "history_back",
-                "Jump history back",
+                "Back to previous view",
                 false,
                 "Alt+ArrowLeft",
-                "Alt+ArrowLeft",
+                "Shift+H|Alt+ArrowLeft",
             ),
             (
                 "history_forward",
-                "Jump history forward",
+                "Forward to next view",
                 false,
                 "Alt+ArrowRight",
-                "Alt+ArrowRight|Ctrl+I",
+                "Shift+K|Alt+ArrowRight|Ctrl+I",
             ),
             (
                 "next_chapter",

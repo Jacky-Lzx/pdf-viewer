@@ -73,7 +73,7 @@ def run(binary):
                 keyboard.key(0xFF1B)
                 keyboard.key("j", shift=True)
                 expect(1, fit="Page")
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 expect(0, fit="Page")
                 for query, page in [("+2", 2), ("-1", 1), ("A-2", 5), ("-3", 2),
                                     ("2", 1), ("+9999999", 5), ("-9999999", 0)]:

@@ -137,7 +137,7 @@ def run(binary):
                 traverse(2)
                 resize_focused_action()
                 keyboard.key(SPACE)
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 expect(3, 1.75)
 
                 keyboard.key(0xFFBE)
@@ -145,7 +145,7 @@ def run(binary):
                 traverse(1)  # Copy is disabled; Close follows the filter.
                 resize_focused_action()
                 keyboard.key(ENTER)
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 expect(2, 1.75)
                 assert application.poll() is None
                 print("PASS: all zoom presets, Apply, Cancel, page Go/Cancel and help Copy/Close "

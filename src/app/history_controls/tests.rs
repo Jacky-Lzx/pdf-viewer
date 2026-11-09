@@ -236,3 +236,63 @@ fn click_restores_history_before_following_keys_and_keeps_search_query() {
         "new navigation clears Forward"
     );
 }
+
+fn shifted(key_code: Key) -> Vec<Event> {
+    let mut events = key(key_code);
+    for event in &mut events {
+        if let Event::Key { modifiers, .. } = event {
+            *modifiers = Modifiers::SHIFT;
+        }
+    }
+    events
+}
+
+#[test]
+fn uppercase_h_and_k_restore_complete_views_and_stop_at_history_boundaries() {
+    for (continuous, facing) in [(false, false), (true, false), (false, true)] {
+        let (_root, context, mut app) = app();
+        let first = app.current_position();
+        app.jump(3);
+        app.reading.rotation = 1;
+        app.reading.fit = Fit::Custom(1.5);
+        app.set_display_mode(continuous, facing);
+        app.pending_offset = Some([0.3, 0.6]);
+        let second = app.current_position();
+        frame(&mut app, &context, 1180.0, shifted(Key::H));
+        assert_position(&mut app, &first);
+        frame(&mut app, &context, 1180.0, shifted(Key::H));
+        assert_position(&mut app, &first);
+        frame(&mut app, &context, 1180.0, shifted(Key::K));
+        assert_position(&mut app, &second);
+        frame(&mut app, &context, 1180.0, shifted(Key::K));
+        assert_position(&mut app, &second);
+    }
+}
+
+#[test]
+fn history_letter_shortcuts_keep_counts_and_stay_inside_search_input() {
+    let (_root, context, mut app) = app();
+    app.jump(1);
+    app.jump(3);
+    app.jump(5);
+    let mut events = key(Key::Num2);
+    events.extend(shifted(Key::H));
+    frame(&mut app, &context, 1180.0, events);
+    assert_eq!(app.nav.page, 1);
+    assert!(app.nav.prefix.is_empty());
+    let mut events = key(Key::Num2);
+    events.extend(shifted(Key::K));
+    frame(&mut app, &context, 1180.0, events);
+    assert_eq!(app.nav.page, 5);
+    assert!(app.nav.prefix.is_empty());
+    app.search_open = true;
+    app.search_focus = true;
+    frame(&mut app, &context, 1180.0, Vec::new());
+    let mut events = shifted(Key::H);
+    events.push(Event::Text("H".into()));
+    events.extend(shifted(Key::K));
+    events.push(Event::Text("K".into()));
+    frame(&mut app, &context, 1180.0, events);
+    assert_eq!(app.query, "HK");
+    assert_eq!(app.nav.page, 5);
+}

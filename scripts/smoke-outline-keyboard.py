@@ -125,7 +125,7 @@ def run(binary):
                 burst([("c", {}), (0xFF54, {}), (0xFF52, {})])
                 keyboard.key(ENTER)
                 expect(78, "same-frame down at the last chapter then up keeps event order")
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 expect(77, "chapter confirmation releases reading keys")
                 keyboard.x11.XResizeWindow.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_uint, ctypes.c_uint]
                 keyboard.x11.XResizeWindow(keyboard.display, window, 860, 540)

@@ -152,7 +152,7 @@ def run(binary):
                 assert "NAVIGATION" in keyboard.clipboard(), "installed app retains Vim navigation"
                 install(arguments, current)
                 assert process_for(installed) == pid, "reinstall must leave the running reader alive"
-                keyboard.key("k", shift=True); keyboard.key("y")
+                keyboard.key(0xFF55); keyboard.key("y")
                 assert "A little room to read" in keyboard.clipboard(), "reader stays usable after upgrade"
                 keyboard.key("q", ctrl=True)
                 wait_for(lambda: process_for(installed) is None, "installed app quit")

@@ -116,7 +116,7 @@ fn oversized_key_batches_dispatch_every_action_then_release_their_buffer() {
     );
     assert!(app.reader_actions.is_empty());
     assert!(app.reader_actions.capacity() <= crate::input_actions::MAX_RETAINED_ACTIONS);
-    frame(&mut app, &context, key(Key::K, Modifiers::SHIFT));
+    frame(&mut app, &context, key(Key::PageUp, Modifiers::NONE));
     assert_eq!(
         app.nav.page,
         count - 1,

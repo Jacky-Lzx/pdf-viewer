@@ -27,7 +27,7 @@ stream
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 555 Td (A native PDF reader, written in Rust.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 527 Td (Designed for Linux and macOS. Made for your keyboard.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 499 Td () Tj ET
-0.16 0.18 0.18 rg BT /F1 12 Tf 48 471 Td (Press j and k to scroll. Press J and K to turn pages.) Tj ET
+0.16 0.18 0.18 rg BT /F1 12 Tf 48 471 Td (Press j and k to scroll. Press ] and [ to turn pages.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 443 Td (Type gg for the first page, or G for the last.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 415 Td (Type 3G to jump directly to page three.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 387 Td () Tj ET
@@ -48,7 +48,7 @@ stream
 0.16 0.45 0.36 rg BT /F2 11 Tf 48 675 Td (NAVIGATION) Tj ET
 0.16 0.18 0.18 rg BT /F2 29 Tf 48 620 Td (Find your way.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 555 Td (j / k / h / l     Scroll in four directions.) Tj ET
-0.16 0.18 0.18 rg BT /F1 12 Tf 48 527 Td (J / K             Next / previous page.) Tj ET
+0.16 0.18 0.18 rg BT /F1 12 Tf 48 527 Td (] / [             Next / previous page.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 499 Td (gg / G            First / last page.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 471 Td (42G               Jump to page 42.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 443 Td (Ctrl+d / Ctrl+u   Move half a screen.) Tj ET

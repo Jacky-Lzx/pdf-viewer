@@ -141,7 +141,7 @@ def run(binary):
                 wait_for(lambda: saved(lambda book: book["page"] == 1), "second page for Select All")
                 keyboard.key("a", ctrl=True)
                 copy(page_text[1])
-                keyboard.key("k", shift=True)
+                keyboard.key(0xFF55)
                 wait_for(lambda: saved(lambda book: book["page"] == 0), "page navigation cancels Select All")
                 keyboard.key("y")
                 assert keyboard.clipboard() == page_text[0], "page change must not copy a stale full-page selection"
