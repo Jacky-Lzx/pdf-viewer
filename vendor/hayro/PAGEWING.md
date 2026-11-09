@@ -7,7 +7,7 @@ Pagewing vendors only this renderer crate because its renderer and outline cache
 are private and upstream `RenderSettings` has no glyph weight option.
 The interpreter, font parsing, and other dependencies remain registry packages.
 
-Local changes are confined to `src/lib.rs` and `src/glyph.rs`:
+Local changes are in `src/lib.rs`, `src/glyph.rs`, and `src/link_border.rs`:
 
 - Add a default-off `RenderSettings::text_embolden` in the range 0–1.
 - Expand filled outline glyphs by a round border (up to 0.025 em per edge).
@@ -20,6 +20,12 @@ Local changes are confined to `src/lib.rs` and `src/glyph.rs`:
   share the same PDF's parsed fonts and objects instead of keeping two copies.
 - Leave stroke-only/invisible text, Type 3 glyphs, text clipping outlines, images,
   and ordinary vector graphics unchanged.
+- Draw fallback Link annotation borders when no `AP` appearance dictionary is
+  present. Honor `C`, `Border`, and `BS` (solid, dashed, underline), zero-width
+  and transparent borders, and Hidden/NoView flags. Draw within the page crop
+  using the same transform as page contents, including viewport tiles. Existing
+  appearances remain owned by the interpreter. Regression tests live in
+  `src/document/link_borders_tests.rs` in the Pagewing repository.
 
 Configuration and render regression coverage lives in Pagewing's `src/config.rs`,
 `src/document.rs`, and `src/worker.rs`. Keep the default-zero path pixel-identical

@@ -64,6 +64,7 @@ use vello_cpu::{Mask, Pixmap, RenderContext, peniko};
 mod clip;
 mod glyph;
 mod image;
+mod link_border;
 mod mask;
 mod paint;
 mod path;
@@ -320,6 +321,9 @@ pub fn render_into<'a>(
     });
 
     interpret_page(page, &mut state, &mut device);
+    if interpreter_settings.render_annotations {
+        device.draw_link_borders(page, transform);
+    }
 
     device.pop_clip();
 }

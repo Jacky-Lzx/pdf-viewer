@@ -4,6 +4,10 @@ use hayro::{
 };
 use std::path::Path;
 
+#[cfg(test)]
+#[path = "document/link_borders_tests.rs"]
+mod link_borders_tests;
+
 pub const MAX_PIXELS: f64 = 16_000_000.0;
 
 /// Keep password challenges separate from failures that another password cannot fix.
