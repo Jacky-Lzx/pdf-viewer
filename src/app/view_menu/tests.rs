@@ -160,7 +160,7 @@ fn native_menu_opening_before_tab_and_reverse_wrap_keeps_the_activation_target()
         events.extend(key(egui::Key::Space));
         native_batch(&mut app, &context, size, events);
         assert_eq!(app.reading.fit, Fit::Custom(2.0));
-        assert!(!app.link_text_colors);
+        assert!(app.link_text_colors);
         assert_eq!(app.nav.page, 2);
         assert!(!egui::Popup::is_any_open(&context));
     }
@@ -235,7 +235,7 @@ fn keyboard_can_select_every_layout_and_fit_at_minimum_and_desktop_sizes() {
                 frame(&mut app, &context, size, key(egui::Key::Enter));
                 settle(&mut app, &context, size);
                 assert!(!egui::Popup::is_any_open(&context));
-                assert_eq!(app.link_text_colors, target != 7);
+                assert_eq!(app.link_text_colors, target == 7);
                 assert_eq!(app.reading.continuous, target == 1);
                 assert_eq!(app.reading.facing, target == 2);
                 assert_eq!(app.nav.page, 2);
@@ -322,7 +322,7 @@ fn menu_motions_wrap_and_focus_remains_on_the_option_when_resizing() {
     assert_eq!(context.memory(|memory| memory.focused()), Some(last));
     frame(&mut app, &context, small, key(egui::Key::Space));
     assert_eq!(app.reading.fit, Fit::Custom(2.0));
-    assert!(!app.link_text_colors);
+    assert!(app.link_text_colors);
     assert_eq!(app.nav.page, 2);
     assert!(!egui::Popup::is_any_open(&context));
 }

@@ -82,11 +82,11 @@ night = []
 
 修饰键为 `Cmd`、`Ctrl`、`Alt`、`Shift`，使用 `+` 连接。`Cmd` 在 macOS 表示 Command，在 Linux 表示 Ctrl；`Ctrl` 在 macOS 表示物理 Control。按键名例如 `A`、`ArrowDown`、`PageDown`、`Home`、`End`、`Space`、`Tab`、`Comma`、`Plus`、`Minus`、`Equals`、`Slash`、`Questionmark`、`Colon`、`OpenBracket`、`CloseBracket`、`F1`–`F12`。修饰键和具名按键按上述大小写填写；单个字母不区分大小写。
 
-链接文字默认着色，阅读器补绘的边框默认关闭。启动默认值可设置为：
+链接文字着色与阅读器补绘的边框默认关闭。启动默认值可设置为：
 
 ```toml
 [appearance]
-link_text_colors = true
+link_text_colors = false
 link_borders = false
 
 [shortcuts]

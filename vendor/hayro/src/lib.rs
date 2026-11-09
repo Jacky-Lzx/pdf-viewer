@@ -235,7 +235,7 @@ impl Default for RenderSettings {
         Self {
             force_image_interpolation: false,
             text_embolden: 0.0,
-            link_text_colors: true,
+            link_text_colors: false,
             link_borders: false,
         }
     }

@@ -47,7 +47,7 @@ impl Default for Appearance {
             thumbnails: false,
             text_embolden: 0.0,
             text_embolden_step: 0.05,
-            link_text_colors: true,
+            link_text_colors: false,
             link_borders: false,
             white: PagePalette::default(),
             inverted: InvertedPalette::default(),
@@ -98,7 +98,7 @@ impl Config {
                 thumbnails: library.thumbnails,
                 text_embolden: 0.0,
                 text_embolden_step: Appearance::default().text_embolden_step,
-                link_text_colors: true,
+                link_text_colors: false,
                 link_borders: false,
                 white: PagePalette::default(),
                 inverted: InvertedPalette::default(),
@@ -378,12 +378,12 @@ mod tests {
     #[test]
     fn link_appearance_defaults_and_explicit_overrides_roundtrip() {
         let settings = parse("").unwrap().render_settings();
-        assert!(settings.link_text_colors);
+        assert!(!settings.link_text_colors);
         assert!(!settings.link_borders);
-        let config = parse("[appearance]\nlink_text_colors = false\nlink_borders = true").unwrap();
+        let config = parse("[appearance]\nlink_text_colors = true\nlink_borders = true").unwrap();
         let encoded = toml::to_string(&config).unwrap();
         let restored = parse(&encoded).unwrap().render_settings();
-        assert!(!restored.link_text_colors);
+        assert!(restored.link_text_colors);
         assert!(restored.link_borders);
     }
 

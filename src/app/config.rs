@@ -381,11 +381,11 @@ fn link_text_toggle_refreshes_pages_and_previews_and_rejects_stale_results() {
     app.thumbnails
         .accept(key_value, Some(image.clone()), &context);
     let before = app.current_position();
-    assert!(app.link_text_colors);
+    assert!(!app.link_text_colors);
     let mut events = key(Key::Num3, Modifiers::NONE);
     events.extend(key(Key::F8, Modifiers::NONE));
     frame(&mut app, &context, events);
-    assert!(!app.link_text_colors);
+    assert!(app.link_text_colors);
     assert_eq!(app.nav.page, before.page);
     assert_eq!(app.reading.fit, before.fit);
     assert_eq!(app.current_offset(), before.offset);
@@ -421,7 +421,7 @@ fn link_text_toggle_refreshes_pages_and_previews_and_rejects_stale_results() {
         );
     }
     frame(&mut app, &context, key(Key::F8, Modifiers::NONE));
-    assert!(app.link_text_colors);
+    assert!(!app.link_text_colors);
 }
 
 #[test]

@@ -33,7 +33,7 @@
         "link_text_colors": {
           "type": "boolean",
           "description": "Color linked PDF text. Toggle during reading with F8 or the link_text_colors action.",
-          "default": true
+          "default": false
         },
         "link_borders": {
           "type": "boolean",

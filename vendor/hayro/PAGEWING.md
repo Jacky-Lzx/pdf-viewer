@@ -21,7 +21,7 @@ Local changes are in `src/lib.rs`, `src/glyph.rs`, `src/link_border.rs`, and
   share the same PDF's parsed fonts and objects instead of keeping two copies.
 - Leave stroke-only/invisible text, Type 3 glyphs, text clipping outlines, images,
   and ordinary vector graphics unchanged.
-- Add default-on `RenderSettings::link_text_colors`. Build a bounded index of
+- Add default-off `RenderSettings::link_text_colors`. Build a bounded index of
   visible Link rectangles or QuadPoints in output coordinates, and recolor each
   outline glyph whose center falls within a region. Preserve source opacity,
   blending, clipping, unlinked text, paths, images, Type 3 and pattern-filled

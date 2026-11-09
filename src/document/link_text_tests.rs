@@ -138,6 +138,10 @@ fn hidden_links_are_ignored_and_invalid_entries_do_not_hide_later_links() {
 
 #[test]
 fn link_colors_survive_intrinsic_rotation_crop_zoom_and_reader_tiles() {
+    let settings = RenderSettings {
+        link_text_colors: true,
+        ..Default::default()
+    };
     for intrinsic in [0, 90, 270] {
         let pdf = edited(|document, page| {
             let page = document
@@ -155,7 +159,22 @@ fn link_colors_survive_intrinsic_rotation_crop_zoom_and_reader_tiles() {
         let cache = RenderCache::new();
         let (w, h) = pdf.pages()[0].render_dimensions();
         for scale in [0.5, 2.0] {
-            let full = rasterize_untransformed(&pdf, &cache, 0, (w * scale) as u32).unwrap();
+            let pixmap = hayro::render(
+                &pdf.pages()[0],
+                &cache,
+                &InterpreterSettings::default(),
+                &settings,
+                &PixmapSettings {
+                    x_scale: scale,
+                    y_scale: scale,
+                    bg_color: WHITE,
+                },
+            );
+            let full = Bitmap {
+                size: [pixmap.width() as usize, pixmap.height() as usize],
+                rgba: pixmap
+                    .take_rgba8(hayro::vello_cpu::peniko::ImageAlphaType::AlphaPremultiplied),
+            };
             assert!(
                 full.rgba
                     .as_chunks::<4>()
@@ -164,7 +183,9 @@ fn link_colors_survive_intrinsic_rotation_crop_zoom_and_reader_tiles() {
                     .any(|p| p[0] == 255 && p[1] < 200 && p[2] < 200)
             );
             for rotation in 0..4 {
-                let pixels = rasterize_pixels(&pdf, &cache, 0, (w * scale) as u32).unwrap();
+                let pixels =
+                    rasterize_pixels_with_settings(&pdf, &cache, 0, (w * scale) as u32, &settings)
+                        .unwrap();
                 assert_eq!(bytemuck::cast_slice::<_, u8>(&pixels.pixels), full.rgba);
                 let rotated = crate::bitmap::rotate(
                     Bitmap {
@@ -190,7 +211,8 @@ fn link_colors_survive_intrinsic_rotation_crop_zoom_and_reader_tiles() {
                         ((dimensions[1] * scale) as u16 - 10).min(256),
                     ],
                 };
-                let cropped = rasterize_tile(&pdf, &cache, key, tile).unwrap();
+                let cropped =
+                    rasterize_tile_with_settings(&pdf, &cache, key, tile, &settings).unwrap();
                 let width = usize::from(tile.size[0]);
                 for y in 0..usize::from(tile.size[1]) {
                     for x in 0..width {
