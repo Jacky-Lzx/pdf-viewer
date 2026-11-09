@@ -48,7 +48,11 @@ impl Renderer<'_> {
     }
 
     fn cached_outline(&self, glyph: &OutlineGlyph, filled: bool) -> Rc<BezPath> {
-        let weight = if filled { self.global.text_embolden } else { 0.0 };
+        let weight = if filled {
+            self.global.text_embolden
+        } else {
+            0.0
+        };
         let id = (glyph.identifier().cache_key(), weight.to_bits());
 
         if let Some(path) = self.global.outline_cache.borrow().get(&id) {
@@ -135,7 +139,8 @@ impl Renderer<'_> {
                     };
 
                     self.ctx.set_transform(props.transform * glyph.transform());
-                    self.ctx.fill_path(self.cached_outline(outline, true).as_ref());
+                    self.ctx
+                        .fill_path(self.cached_outline(outline, true).as_ref());
                 }
                 self.finish_run(clip_path);
             }
@@ -164,7 +169,8 @@ impl Renderer<'_> {
                         continue;
                     };
 
-                    let outline = glyph.transform() * self.cached_outline(outline, false).as_ref().clone();
+                    let outline =
+                        glyph.transform() * self.cached_outline(outline, false).as_ref().clone();
                     self.ctx.stroke_path(&outline);
                 }
                 self.finish_run(clip_path);
@@ -189,6 +195,23 @@ impl Renderer<'_> {
     ) {
         for glyph in glyph_run.glyphs() {
             let transform = glyph.transform();
+            let mut props = props.clone();
+            if !self.in_type3_glyph
+                && let Glyph::Outline(outline) = &**glyph
+                && let Paint::Color(original) = &props.paint
+                && !self.link_text.is_empty()
+            {
+                let outline =
+                    self.cached_outline(outline, !matches!(draw_mode, DrawMode::Stroke(_)));
+                let bounds =
+                    (props.transform * transform).transform_rect_bbox(outline.bounding_box());
+                if let Some(color) = self
+                    .link_text
+                    .color(bounds.center(), original.to_rgba().components()[3])
+                {
+                    props.paint = Paint::Color(color);
+                }
+            }
             match draw_mode {
                 DrawMode::Fill(_) => {
                     Self::fill_glyph(self, glyph, props.clone(), transform);
@@ -211,12 +234,16 @@ impl Renderer<'_> {
         props: DrawProps<'a>,
         draw_mode: &DrawMode,
     ) {
+        // Invisible OCR/clipping text must not materialize colored outlines.
+        if matches!(draw_mode, DrawMode::Invisible) {
+            return;
+        }
         let outlines_only = glyph_run
             .glyphs()
             .iter()
             .all(|glyph| matches!(&**glyph, Glyph::Outline(_)));
 
-        if !outlines_only {
+        if !outlines_only || !self.link_text.is_empty() {
             self.draw_glyphs_individually(glyph_run, props, draw_mode);
 
             return;

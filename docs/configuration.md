@@ -82,6 +82,19 @@ night = []
 
 修饰键为 `Cmd`、`Ctrl`、`Alt`、`Shift`，使用 `+` 连接。`Cmd` 在 macOS 表示 Command，在 Linux 表示 Ctrl；`Ctrl` 在 macOS 表示物理 Control。按键名例如 `A`、`ArrowDown`、`PageDown`、`Home`、`End`、`Space`、`Tab`、`Comma`、`Plus`、`Minus`、`Equals`、`Slash`、`Questionmark`、`Colon`、`OpenBracket`、`CloseBracket`、`F1`–`F12`。修饰键和具名按键按上述大小写填写；单个字母不区分大小写。
 
+链接文字默认着色，阅读器补绘的边框默认关闭。启动默认值可设置为：
+
+```toml
+[appearance]
+link_text_colors = true
+link_borders = false
+
+[shortcuts]
+link_text_colors = ["F8"]
+```
+
+`link_text_colors` 命令或 **View → Color link text** 在当前窗口切换着色并刷新页面与缩略图，保留阅读位置，不改写 PDF 或配置。缺少颜色或透明边框的链接使用蓝色文字，其余沿用 PDF 的链接颜色，再应用当前 PDF 调色板。设置 `link_borders = true` 可恢复原先的边框补绘；PDF 显式外观流保持原样。
+
 同一个按键不能分配给多个动作（包括未覆盖动作的默认绑定）。若要改用其他动作已有的按键，先覆盖或停用原动作。Escape、Enter、Backspace、文本编辑组合键、数字计数和 Vim 序列前缀保留。原 Settings 的 `Cmd+Comma` 已释放，可以分配给其他动作。阅读快捷键在输入框中不会触发阅读操作。
 
 | 动作名 | 功能 |
@@ -128,6 +141,7 @@ night = []
 | `contents` | Find chapter |
 | `properties` | Document information |
 | `links` | Follow visible link |
+| `link_text_colors` | Toggle link text colors（默认 `F8`） |
 | `copy_link` | Copy visible link address |
 | `next_match` | Next search match |
 | `previous_match` | Previous search match |

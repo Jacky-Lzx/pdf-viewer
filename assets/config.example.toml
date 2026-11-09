@@ -11,6 +11,8 @@ thumbnails = false
 text_embolden = 0.0
 # Amount added/removed by the text weight shortcuts (range: 0.001–1.0).
 text_embolden_step = 0.05
+link_text_colors = true # Toggle while reading with F8 or View > Color link text.
+link_borders = false    # Fallback borders for links without an appearance stream.
 
 # Output colors for black (foreground) and white (background) source pixels.
 [appearance.white]

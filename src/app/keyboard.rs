@@ -947,6 +947,7 @@ impl Pagewing {
                         context.input(|input| input.viewport().fullscreen.unwrap_or(false));
                     context.send_viewport_cmd(egui::ViewportCommand::Fullscreen(!fullscreen));
                 }
+                Key::F8 => self.toggle_link_text_colors(),
                 Key::F9 => self.toggle_reading_controls(context),
                 _ => self.nav.clear_prefix(),
             }

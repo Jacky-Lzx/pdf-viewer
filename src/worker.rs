@@ -155,6 +155,7 @@ struct Pending {
 #[derive(Clone, Copy, Default)]
 struct TextStyle {
     weight: f32,
+    link_text_colors: bool,
     revision: u64,
 }
 
@@ -219,7 +220,7 @@ impl Pending {
 
 type Shared = Arc<(Mutex<Pending>, Condvar)>;
 
-// Palettes are fixed for a worker's lifetime. Text weight can change between
+// Palettes are fixed for a worker's lifetime. Text appearance can change between
 // renders; its revision follows every result through the bounded event queue.
 #[derive(Clone, Copy, Default)]
 struct RenderAppearance {
@@ -279,6 +280,7 @@ impl Worker {
         let pending = Pending {
             text_style: TextStyle {
                 weight: appearance.settings.text_embolden,
+                link_text_colors: appearance.settings.link_text_colors,
                 revision: 0,
             },
             ..Default::default()
@@ -427,6 +429,16 @@ impl Worker {
     pub fn set_text_embolden(&self, weight: f32) -> u64 {
         self.update(|pending| {
             pending.text_style.weight = weight;
+            pending.text_style.revision = pending.text_style.revision.wrapping_add(1);
+            pending.render.clear();
+            pending.thumbnails.clear();
+            pending.text_style.revision
+        })
+    }
+
+    pub fn set_link_text_colors(&self, enabled: bool) -> u64 {
+        self.update(|pending| {
+            pending.text_style.link_text_colors = enabled;
             pending.text_style.revision = pending.text_style.revision.wrapping_add(1);
             pending.render.clear();
             pending.thumbnails.clear();
@@ -703,6 +715,7 @@ fn session(
                 }
                 let settings = hayro::RenderSettings {
                     text_embolden: style.weight,
+                    link_text_colors: style.link_text_colors,
                     ..appearance.settings
                 };
                 let start = Instant::now();
@@ -1351,6 +1364,78 @@ mod tests {
                         };
                         assert_eq!(image.pixels, expected.pixels);
                     }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn link_text_toggles_reach_pages_previews_and_night_tiles_without_resetting_weight() {
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/link-text.pdf");
+        let colors = crate::page_colors::PageColors::default();
+        let worker = Worker::with_appearance(
+            egui::Context::default(),
+            colors,
+            hayro::RenderSettings {
+                text_embolden: 0.2,
+                ..Default::default()
+            },
+        );
+        worker.open(1, path.clone(), String::new());
+        assert!(matches!(receive(&worker), Event::Opened { .. }));
+        let pdf = document::load(&path, "").unwrap();
+        let cache = RenderCache::new();
+        for enabled in [false, true, false, true] {
+            worker.set_link_text_colors(enabled);
+            // A weight adjustment must retain the selected link appearance.
+            let revision = worker.set_text_embolden(0.25);
+            let settings = hayro::RenderSettings {
+                text_embolden: 0.25,
+                link_text_colors: enabled,
+                ..Default::default()
+            };
+            for tiled in [false, true] {
+                let key = RenderKey {
+                    page: 0,
+                    width: 800,
+                    rotation: u8::from(tiled),
+                    night: tiled,
+                    tile: tiled.then_some(document::Tile {
+                        scale_bits: 2.0_f32.to_bits(),
+                        x: 0,
+                        y: 0,
+                        size: [600, 800],
+                    }),
+                };
+                let source = if let Some(tile) = key.tile {
+                    document::rasterize_tile_with_settings(&pdf, &cache, key, tile, &settings)
+                        .unwrap()
+                } else {
+                    document::rasterize_pixels_with_settings(&pdf, &cache, 0, 800, &settings)
+                        .unwrap()
+                };
+                let expected =
+                    crate::texture_pixels::prepare_with_palette(source, 0, colors.palette(tiled));
+                worker.update(|pending| {
+                    pending.replace_renders(vec![key]);
+                    pending.replace_thumbnails(vec![key]);
+                });
+                for thumbnail in [false, true] {
+                    let (image, actual_revision) = match receive(&worker) {
+                        Event::Rendered {
+                            image,
+                            appearance_revision,
+                            ..
+                        } if !thumbnail => (image, appearance_revision),
+                        Event::Thumbnail {
+                            image: Some(image),
+                            appearance_revision,
+                            ..
+                        } if thumbnail => (image, appearance_revision),
+                        _ => panic!("expected link appearance result"),
+                    };
+                    assert_eq!(image.pixels, expected.pixels);
+                    assert_eq!(actual_revision, revision);
                 }
             }
         }

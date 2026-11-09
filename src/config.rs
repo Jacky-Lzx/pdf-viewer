@@ -32,6 +32,8 @@ struct Appearance {
     thumbnails: bool,
     text_embolden: f32,
     text_embolden_step: f64,
+    link_text_colors: bool,
+    link_borders: bool,
     white: PagePalette,
     inverted: InvertedPalette,
 }
@@ -45,6 +47,8 @@ impl Default for Appearance {
             thumbnails: false,
             text_embolden: 0.0,
             text_embolden_step: 0.05,
+            link_text_colors: true,
+            link_borders: false,
             white: PagePalette::default(),
             inverted: InvertedPalette::default(),
         }
@@ -94,6 +98,8 @@ impl Config {
                 thumbnails: library.thumbnails,
                 text_embolden: 0.0,
                 text_embolden_step: Appearance::default().text_embolden_step,
+                link_text_colors: true,
+                link_borders: false,
                 white: PagePalette::default(),
                 inverted: InvertedPalette::default(),
             },
@@ -131,6 +137,8 @@ impl Config {
     pub fn render_settings(&self) -> hayro::RenderSettings {
         hayro::RenderSettings {
             text_embolden: self.appearance.text_embolden,
+            link_text_colors: self.appearance.link_text_colors,
+            link_borders: self.appearance.link_borders,
             ..Default::default()
         }
     }
@@ -365,6 +373,18 @@ mod tests {
         assert_eq!(library.shortcuts.label("next_page"), "X");
         assert_eq!(library.shortcuts.label("night"), "Unassigned");
         parse(include_str!("../assets/config.example.toml")).unwrap();
+    }
+
+    #[test]
+    fn link_appearance_defaults_and_explicit_overrides_roundtrip() {
+        let settings = parse("").unwrap().render_settings();
+        assert!(settings.link_text_colors);
+        assert!(!settings.link_borders);
+        let config = parse("[appearance]\nlink_text_colors = false\nlink_borders = true").unwrap();
+        let encoded = toml::to_string(&config).unwrap();
+        let restored = parse(&encoded).unwrap().render_settings();
+        assert!(!restored.link_text_colors);
+        assert!(restored.link_borders);
     }
 
     #[test]

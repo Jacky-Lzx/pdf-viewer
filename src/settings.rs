@@ -359,6 +359,13 @@ pub fn commands() -> &'static [Command] {
             ("properties", "Document information", false, "S", "S"),
             ("links", "Follow visible link", false, "F", "F"),
             (
+                "link_text_colors",
+                "Toggle link text colors",
+                false,
+                "F8",
+                "F8",
+            ),
+            (
                 "copy_link",
                 "Copy visible link address",
                 false,

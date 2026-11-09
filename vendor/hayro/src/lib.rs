@@ -65,6 +65,7 @@ mod clip;
 mod glyph;
 mod image;
 mod link_border;
+mod link_text;
 mod mask;
 mod paint;
 mod path;
@@ -99,6 +100,7 @@ pub(crate) struct Renderer<'a> {
     pub(crate) inside_pattern: bool,
     pub(crate) soft_mask_cache: FxHashMap<u128, Mask>,
     pub(crate) in_type3_glyph: bool,
+    link_text: link_text::LinkText,
 }
 
 impl<'r> Renderer<'r> {
@@ -109,6 +111,7 @@ impl<'r> Renderer<'r> {
             inside_pattern: false,
             soft_mask_cache: FxHashMap::default(),
             in_type3_glyph: false,
+            link_text: link_text::LinkText::default(),
         }
     }
 
@@ -193,7 +196,9 @@ impl<'a> RenderCache<'a> {
     /// Release expanded outlines when changing display weight, keeping the
     /// original outlines and interpreter/font caches for the open document.
     pub fn clear_text_weight_cache(&self) {
-        self.outline_cache.borrow_mut().retain(|(_, weight), _| *weight == 0);
+        self.outline_cache
+            .borrow_mut()
+            .retain(|(_, weight), _| *weight == 0);
     }
 
     /// Create a new render cache.
@@ -211,7 +216,7 @@ impl<'a> RenderCache<'a> {
 }
 
 /// Settings for rendering a page.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy)]
 pub struct RenderSettings {
     /// Whether all images should forcibly be rendered with bilinear interpolation.
     pub force_image_interpolation: bool,
@@ -219,6 +224,21 @@ pub struct RenderSettings {
     /// The maximum expands each edge by 0.025 em. Type 3 glyphs, images,
     /// paths, invisible text, and text clipping outlines remain unchanged.
     pub text_embolden: f32,
+    /// Color outline text whose glyph centers fall inside visible PDF links.
+    pub link_text_colors: bool,
+    /// Draw fallback borders for links without an explicit appearance stream.
+    pub link_borders: bool,
+}
+
+impl Default for RenderSettings {
+    fn default() -> Self {
+        Self {
+            force_image_interpolation: false,
+            text_embolden: 0.0,
+            link_text_colors: true,
+            link_borders: false,
+        }
+    }
 }
 
 /// Settings for the output pixmap.
@@ -313,6 +333,9 @@ pub fn render_into<'a>(
 
     let global = GlobalState::new(cache, render_settings);
     let mut device = Renderer::new(ctx, &global);
+    if render_settings.link_text_colors && interpreter_settings.render_annotations {
+        device.link_text = link_text::LinkText::new(page, transform);
+    }
     let mut clip_path = page.intersected_crop_box().to_kurbo().to_path(0.1);
     clip_path.apply_affine(transform);
     device.push_clip_path(&ClipPath {
@@ -321,7 +344,7 @@ pub fn render_into<'a>(
     });
 
     interpret_page(page, &mut state, &mut device);
-    if interpreter_settings.render_annotations {
+    if interpreter_settings.render_annotations && render_settings.link_borders {
         device.draw_link_borders(page, transform);
     }
 

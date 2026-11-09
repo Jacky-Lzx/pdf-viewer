@@ -200,12 +200,12 @@ fn remapped_shortcut_replaces_f9_and_comment_drafts_stay_open() {
     let size = egui::vec2(1180.0, 820.0);
     app.library.shortcuts.overrides.insert(
         "reading_controls".into(),
-        vec![crate::settings::Binding::parse_config("F8").unwrap()],
+        vec![crate::settings::Binding::parse_config("F7").unwrap()],
     );
     settle(&mut app, &context, size);
     frame(&mut app, &context, size, key(egui::Key::F9));
     assert!(!app.controls_hidden);
-    frame(&mut app, &context, size, key(egui::Key::F8));
+    frame(&mut app, &context, size, key(egui::Key::F7));
     assert!(app.controls_hidden);
     app.comments.loaded = true;
     app.comments.open = true;

@@ -30,6 +30,16 @@
           "description": "Use page previews in the sidebar.",
           "default": false
         },
+        "link_text_colors": {
+          "type": "boolean",
+          "description": "Color linked PDF text. Toggle during reading with F8 or the link_text_colors action.",
+          "default": true
+        },
+        "link_borders": {
+          "type": "boolean",
+          "description": "Draw fallback PDF link annotation borders when no explicit appearance stream is provided.",
+          "default": false
+        },
         "text_embolden": {
           "type": "number",
           "description": "Display-only weight for filled outline text, from 0 (original) to 1 (strong). Try 0.2 for thin serif fonts. Does not affect images, ordinary vector paths, or Type 3 glyphs. Restart to apply.",
@@ -490,6 +500,11 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "link_text_colors": {
+          "description": "Toggle link text colors. Replaces all default bindings; [] disables this action.",
+          "type": "array",
+          "items": { "type": "string" }
         },
         "copy_link": {
           "description": "Copy visible link address. Replaces all default bindings; [] disables this action.",

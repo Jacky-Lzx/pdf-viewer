@@ -129,6 +129,7 @@ pub(super) const SHORTCUTS: &[(&str, &str)] = &[
         "Jump forward / back five physical pages; clamp at document edges",
     ),
     ("f, then a label", "Follow a visible PDF link"),
+    ("F8", "Toggle link text colors"),
     ("F, then a label", "Copy a visible web-link address"),
     ("F11", "Toggle fullscreen"),
     ("F9", "Toggle reading controls"),

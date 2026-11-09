@@ -1,5 +1,31 @@
 use super::*;
 
+fn border_settings() -> RenderSettings {
+    RenderSettings {
+        link_borders: true,
+        link_text_colors: false,
+        ..Default::default()
+    }
+}
+
+fn border_bitmap<'a>(pdf: &'a Pdf, cache: &RenderCache<'a>) -> Bitmap {
+    let pixmap = hayro::render(
+        &pdf.pages()[0],
+        cache,
+        &InterpreterSettings::default(),
+        &border_settings(),
+        &PixmapSettings {
+            x_scale: 2.0,
+            y_scale: 2.0,
+            bg_color: WHITE,
+        },
+    );
+    Bitmap {
+        size: [pixmap.width() as usize, pixmap.height() as usize],
+        rgba: pixmap.take_rgba8(hayro::vello_cpu::peniko::ImageAlphaType::AlphaPremultiplied),
+    }
+}
+
 fn fixture(style: &str) -> Pdf {
     let invalid = if style.contains("/AP") {
         ""
@@ -61,7 +87,9 @@ fn link_border_colors_width_visibility_and_appearance_precedence() {
         ("/C [1 0 0] /AP << /N 4 0 R >>", [0, 0, 255]),
     ] {
         let pdf = fixture(style);
-        let image = rasterize_pixels(&pdf, &RenderCache::new(), 0, 400).unwrap();
+        let image =
+            rasterize_pixels_with_settings(&pdf, &RenderCache::new(), 0, 400, &border_settings())
+                .unwrap();
         assert_eq!(pixel(&image, 80, 170), expected, "{style}");
         // Borders must not cover the linked text area.
         if !style.contains("/AP") {
@@ -74,7 +102,7 @@ fn link_border_colors_width_visibility_and_appearance_precedence() {
 fn underline_dashes_and_disabled_annotations_use_pdf_styles() {
     let pdf = fixture("/C [1 0 0] /BS << /W 1 /S /U >>");
     let cache = RenderCache::new();
-    let image = rasterize_pixels(&pdf, &cache, 0, 400).unwrap();
+    let image = rasterize_pixels_with_settings(&pdf, &cache, 0, 400, &border_settings()).unwrap();
     assert_eq!(pixel(&image, 120, 200), [255, 0, 0]);
     assert_eq!(pixel(&image, 120, 140), [255; 3]);
     for style in [
@@ -82,7 +110,9 @@ fn underline_dashes_and_disabled_annotations_use_pdf_styles() {
         "/C [1 0 0] /Border [0 0 1 [3 3]]",
     ] {
         let pdf = fixture(style);
-        let image = rasterize_pixels(&pdf, &RenderCache::new(), 0, 400).unwrap();
+        let image =
+            rasterize_pixels_with_settings(&pdf, &RenderCache::new(), 0, 400, &border_settings())
+                .unwrap();
         let colors: Vec<_> = (90..230).map(|x| pixel(&image, x, 140)).collect();
         assert!(colors.contains(&[255, 0, 0]));
         assert!(colors.contains(&[255; 3]));
@@ -94,7 +124,7 @@ fn underline_dashes_and_disabled_annotations_use_pdf_styles() {
             render_annotations: false,
             ..Default::default()
         },
-        &RenderSettings::default(),
+        &border_settings(),
         &PixmapSettings {
             bg_color: WHITE,
             ..Default::default()
@@ -114,8 +144,8 @@ fn underline_dashes_and_disabled_annotations_use_pdf_styles() {
 fn link_borders_match_full_page_exports_and_rotated_viewport_tiles() {
     let pdf = fixture("/C [0 1 0] /BS << /W 2 /S /D /D [3 2] >>");
     let cache = RenderCache::new();
-    let full = rasterize_untransformed(&pdf, &cache, 0, 400).unwrap();
-    let pixels = rasterize_pixels(&pdf, &cache, 0, 400).unwrap();
+    let full = border_bitmap(&pdf, &cache);
+    let pixels = rasterize_pixels_with_settings(&pdf, &cache, 0, 400, &border_settings()).unwrap();
     assert_eq!(bytemuck::cast_slice::<_, u8>(&pixels.pixels), full.rgba);
     for rotation in 0..4 {
         let key = RenderKey {
@@ -125,14 +155,15 @@ fn link_borders_match_full_page_exports_and_rotated_viewport_tiles() {
             night: false,
             tile: None,
         };
-        let full = rasterize(&pdf, &cache, key).unwrap();
+        let full = crate::bitmap::rotate(border_bitmap(&pdf, &cache), rotation);
         let tile = Tile {
             scale_bits: 2.0_f32.to_bits(),
             x: 17,
             y: 23,
             size: [240, 210],
         };
-        let cropped = rasterize_tile(&pdf, &cache, key, tile).unwrap();
+        let cropped =
+            rasterize_tile_with_settings(&pdf, &cache, key, tile, &border_settings()).unwrap();
         for y in 0..210 {
             for x in 0..240 {
                 assert_eq!(
@@ -150,7 +181,7 @@ fn link_borders_match_full_page_exports_and_rotated_viewport_tiles() {
         [200, 150],
         hayro::kurbo::Affine::translate((-40.0, -50.0))
             * hayro::kurbo::Affine::new([1.0, 0.0, 0.0, -1.0, 0.0, 150.0]),
-        &RenderSettings::default(),
+        &border_settings(),
     )
     .unwrap();
     assert!(image.pixels.iter().any(|p| p.g() == 255 && p.r() == 0));

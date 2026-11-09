@@ -2,6 +2,22 @@ use super::ACCENT;
 use eframe::egui::{self, Color32, RichText, Stroke, Vec2};
 
 impl super::Pagewing {
+    pub(super) fn toggle_link_text_colors(&mut self) {
+        self.nav.clear_prefix();
+        self.hints.cancel();
+        self.mark_action = None;
+        self.link_text_colors = !self.link_text_colors;
+        self.appearance_revision = self.worker.set_link_text_colors(self.link_text_colors);
+        self.cache.clear();
+        self.thumbnails.clear();
+        self.requested = None;
+        self.notify(if self.link_text_colors {
+            "Link text colors: on"
+        } else {
+            "Link text colors: off"
+        });
+    }
+
     pub(super) fn adjust_text_embolden(&mut self, increase: bool, count: usize) {
         let delta = self.text_embolden_step * count as f64;
         let value = (f64::from(self.text_embolden) + if increase { delta } else { -delta })

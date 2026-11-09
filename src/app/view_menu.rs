@@ -72,6 +72,20 @@ impl Pagewing {
                             ui.close();
                         }
                     }
+                    ui.separator();
+                    ui.label("Links");
+                    let caption = format!(
+                        "Color link text · {}",
+                        self.library.shortcuts.label("link_text_colors")
+                    );
+                    let response = ui
+                        .add(egui::Button::selectable(self.link_text_colors, &caption).truncate())
+                        .on_hover_text(caption);
+                    focus.observe(&response);
+                    if response.clicked() {
+                        self.toggle_link_text_colors();
+                        ui.close();
+                    }
                     shortcuts::reveal_focused_control(ui, ui.clip_rect().size());
                 });
             focus.finish(ui);

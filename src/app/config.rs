@@ -354,3 +354,95 @@ fn display_defaults_respect_document_memory_and_keep_bookmarks() {
     assert_eq!(app.reading.fit, Fit::Width);
     assert_eq!(app.reading.bookmarks, [3].into());
 }
+
+#[test]
+fn link_text_toggle_refreshes_pages_and_previews_and_rejects_stale_results() {
+    use crate::{document::RenderKey, worker::Event as WorkerEvent};
+    let root = tempfile::tempdir().unwrap();
+    let context = Context::default();
+    let mut app = Pagewing::with_context(&context, None, None, root.path().join("library.json"));
+    app.nav = crate::navigation::Navigation::new(6, 2);
+    app.dimensions = vec![[600.0, 800.0]; 6];
+    let key_value = RenderKey {
+        page: 2,
+        width: 1,
+        rotation: 0,
+        night: false,
+        tile: None,
+    };
+    let image = egui::ColorImage::filled([1, 1], egui::Color32::BLACK);
+    let texture = context.load_texture(
+        "old link colors",
+        image.clone(),
+        egui::TextureOptions::LINEAR,
+    );
+    app.cache.insert(key_value, texture);
+    app.thumbnails.want(key_value);
+    app.thumbnails
+        .accept(key_value, Some(image.clone()), &context);
+    let before = app.current_position();
+    assert!(app.link_text_colors);
+    let mut events = key(Key::Num3, Modifiers::NONE);
+    events.extend(key(Key::F8, Modifiers::NONE));
+    frame(&mut app, &context, events);
+    assert!(!app.link_text_colors);
+    assert_eq!(app.nav.page, before.page);
+    assert_eq!(app.reading.fit, before.fit);
+    assert_eq!(app.current_offset(), before.offset);
+    assert!(app.nav.prefix.is_empty());
+    assert!(!app.cache.contains(&key_value));
+    assert!(app.thumbnails.want(key_value).is_none());
+    let (tx, rx) = std::sync::mpsc::channel();
+    app.worker.events = rx;
+    for revision in [0, app.appearance_revision] {
+        tx.send(WorkerEvent::Rendered {
+            id: app.id,
+            key: key_value,
+            image: image.clone(),
+            milliseconds: 0.0,
+            appearance_revision: revision,
+        })
+        .unwrap();
+        tx.send(WorkerEvent::Thumbnail {
+            id: app.id,
+            key: key_value,
+            image: Some(image.clone()),
+            appearance_revision: revision,
+        })
+        .unwrap();
+        app.events(&context);
+        assert_eq!(
+            app.cache.contains(&key_value),
+            revision == app.appearance_revision
+        );
+        assert_eq!(
+            app.thumbnails.want(key_value).is_some(),
+            revision == app.appearance_revision
+        );
+    }
+    frame(&mut app, &context, key(Key::F8, Modifiers::NONE));
+    assert!(app.link_text_colors);
+}
+
+#[test]
+fn link_text_command_can_be_remapped_and_keeps_text_input_and_preferences() {
+    let root = tempfile::tempdir().unwrap();
+    let config = root.path().join("config.toml");
+    let original = "[appearance]\nlink_text_colors = false\nlink_borders = true\n[shortcuts]\nlink_text_colors = ['X']\n";
+    std::fs::write(&config, original).unwrap();
+    let context = Context::default();
+    let mut app = Pagewing::with_context(&context, None, None, root.path().join("library.json"));
+    app.nav = crate::navigation::Navigation::new(6, 2);
+    app.dimensions = vec![[600.0, 800.0]; 6];
+    assert!(!app.link_text_colors);
+    frame(&mut app, &context, key(Key::F8, Modifiers::NONE));
+    assert!(!app.link_text_colors, "replaced shortcut is disabled");
+    frame(&mut app, &context, key(Key::X, Modifiers::NONE));
+    assert!(app.link_text_colors);
+    app.search_open = true;
+    app.search_focus = true;
+    frame(&mut app, &context, key(Key::X, Modifiers::NONE));
+    assert!(app.link_text_colors, "typing must not toggle the renderer");
+    app.save();
+    assert_eq!(std::fs::read_to_string(&config).unwrap(), original);
+}

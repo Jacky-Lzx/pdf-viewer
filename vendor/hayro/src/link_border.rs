@@ -12,26 +12,10 @@ use kurbo::{Affine, BezPath, Rect, Shape};
 
 impl Renderer<'_> {
     pub(crate) fn draw_link_borders(&mut self, page: &Page<'_>, transform: Affine) {
-        let Some(annotations) = page.raw().get::<Array<'_>>(b"Annots") else {
-            return;
-        };
-        // Count raw entries so malformed annotations cannot evade the limit.
-        for entry in annotations.raw_iter().take(100_000) {
-            let annotation = match entry {
-                MaybeRef::Ref(reference) => page.xref().get::<Dict<'_>>(reference.into()),
-                MaybeRef::NotRef(Object::Dict(dict)) => Some(dict),
-                _ => None,
-            };
-            let Some(annotation) = annotation else {
-                continue;
-            };
-            if annotation.get::<Name<'_>>(b"Subtype").as_ref().map(AsRef::as_ref)
-                != Some(b"Link".as_slice())
-                || annotation.get::<u32>(b"F").unwrap_or(0) & (2 | 32) != 0
-                // The interpreter already owns explicit appearances. AP takes
-                // precedence even if its normal appearance cannot be resolved.
-                || annotation.get::<Dict<'_>>(b"AP").is_some()
-            {
+        for annotation in annotations(page) {
+            // The interpreter already owns explicit appearances. AP takes
+            // precedence even if its normal appearance cannot be resolved.
+            if annotation.get::<Dict<'_>>(b"AP").is_some() {
                 continue;
             }
             let Some(bounds) = annotation.get::<PdfRect>(b"Rect") else {
@@ -102,7 +86,28 @@ impl Renderer<'_> {
     }
 }
 
-fn color(annotation: &Dict<'_>) -> Option<Color> {
+pub(super) fn annotations<'a>(page: &Page<'a>) -> impl Iterator<Item = Dict<'a>> + 'a {
+    let xref = page.xref();
+    page.raw()
+        .get::<Array<'a>>(b"Annots")
+        .into_iter()
+        .flat_map(|array| array.raw_iter().take(100_000))
+        .filter_map(move |entry| match entry {
+            MaybeRef::Ref(reference) => xref.get::<Dict<'_>>(reference.into()),
+            MaybeRef::NotRef(Object::Dict(dict)) => Some(dict),
+            _ => None,
+        })
+        .filter(|annotation| {
+            annotation
+                .get::<Name<'_>>(b"Subtype")
+                .as_ref()
+                .map(AsRef::as_ref)
+                == Some(b"Link".as_slice())
+                && annotation.get::<u32>(b"F").unwrap_or(0) & (2 | 32) == 0
+        })
+}
+
+pub(super) fn color(annotation: &Dict<'_>) -> Option<Color> {
     let Some(array) = annotation.get::<Array<'_>>(b"C") else {
         return Some(Color::from_rgba(AlphaColor::from_rgb8(0, 0, 0)));
     };

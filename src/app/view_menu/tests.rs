@@ -159,7 +159,8 @@ fn native_menu_opening_before_tab_and_reverse_wrap_keeps_the_activation_target()
         events.extend(reverse);
         events.extend(key(egui::Key::Space));
         native_batch(&mut app, &context, size, events);
-        assert_eq!(app.reading.fit, Fit::Custom(1.0));
+        assert_eq!(app.reading.fit, Fit::Custom(2.0));
+        assert!(!app.link_text_colors);
         assert_eq!(app.nav.page, 2);
         assert!(!egui::Popup::is_any_open(&context));
     }
@@ -205,7 +206,7 @@ fn compact_search_tab_reaches_the_view_menu_without_reader_shortcuts() {
 fn keyboard_can_select_every_layout_and_fit_at_minimum_and_desktop_sizes() {
     for size in [egui::vec2(240.0, 240.0), egui::vec2(1180.0, 820.0)] {
         for activation in [egui::Key::Enter, egui::Key::Space] {
-            for target in 0..7 {
+            for target in 0..8 {
                 let (_root, context, mut app) = fixture(size);
                 context.memory_mut(|memory| {
                     memory.request_focus(app.input_buttons.view_menu.unwrap())
@@ -234,6 +235,7 @@ fn keyboard_can_select_every_layout_and_fit_at_minimum_and_desktop_sizes() {
                 frame(&mut app, &context, size, key(egui::Key::Enter));
                 settle(&mut app, &context, size);
                 assert!(!egui::Popup::is_any_open(&context));
+                assert_eq!(app.link_text_colors, target != 7);
                 assert_eq!(app.reading.continuous, target == 1);
                 assert_eq!(app.reading.facing, target == 2);
                 assert_eq!(app.nav.page, 2);
@@ -319,7 +321,8 @@ fn menu_motions_wrap_and_focus_remains_on_the_option_when_resizing() {
     settle(&mut app, &context, small);
     assert_eq!(context.memory(|memory| memory.focused()), Some(last));
     frame(&mut app, &context, small, key(egui::Key::Space));
-    assert_eq!(app.reading.fit, Fit::Custom(1.0));
+    assert_eq!(app.reading.fit, Fit::Custom(2.0));
+    assert!(!app.link_text_colors);
     assert_eq!(app.nav.page, 2);
     assert!(!egui::Popup::is_any_open(&context));
 }

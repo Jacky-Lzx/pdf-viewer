@@ -103,12 +103,13 @@ def run(binary):
                 expect(lambda value: value["fit"] == "Height", "last compact fit choices are reachable")
                 open_view()
                 keyboard.key(UP)
+                keyboard.key(UP)
                 for size in [(1180, 820), (240, 240), (360, 300), (240, 240)]:
                     resize(size)
                 keyboard.key(TAB)
                 keyboard.key(TAB, shift=True)
                 keyboard.key(" ")
-                expect(lambda value: value["fit"] == {"Custom": 1.0}, "resize retains the last option; Tab wraps inside the menu")
+                expect(lambda value: value["fit"] == {"Custom": 1.0}, "resize retains Actual size; Tab navigation stays inside the menu")
                 open_view(); choose(2)
                 expect(lambda value: value["facing"] and not value["continuous"], "keyboard Two pages")
                 open_view(); choose(4)
@@ -129,7 +130,7 @@ def run(binary):
                 keyboard.key("q", ctrl=True)
                 assert application.wait(timeout=8) == 0
                 assert document.read_bytes() == original
-                print("PASS: all seven View choices via keyboard, first-item focus, 240x240 scrolling, Arrow/Tab wrap, live resize focus, same-batch opening/arrows/confirmation, opening/reader-key ownership, Escape, preserved draft/page/sidebar and unchanged PDF")
+                print("PASS: all seven layout/size choices via keyboard, first-item focus, 240x240 scrolling, Arrow/Tab wrap, live resize focus, same-batch opening/arrows/confirmation, opening/reader-key ownership, Escape, preserved draft/page/sidebar and unchanged PDF")
             except Exception:
                 print(f"Process status: {application.poll()!r}", file=sys.stderr)
                 log.flush(); log.seek(0)

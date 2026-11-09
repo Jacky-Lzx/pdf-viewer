@@ -1,0 +1,54 @@
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 1 /Kids [3 0 R] >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300]
+/Resources << /Font << /F1 5 0 R >> /ExtGState << /GS << /ca 0.4 /CA 0.4 >> >> /XObject << /Form 6 0 R >> >>
+/Contents 4 0 R /Annots [
+<< /Subtype /Link /Rect [78 235 115 265] /Border [0 0 1] /C [1 0 0] /Dest [3 0 R /Fit] >>
+<< /Subtype /Link /Rect [118 235 148 265] /Border [0 0 1] /C [0 1 0] /Dest [3 0 R /Fit] >>
+<< /Subtype /Link /Rect [39 195 120 220] /Border [0 0 0] /A << /S /URI /URI (https://example.com) >> >>
+<< /Subtype /Link /Rect [39 155 130 180] /Border [0 0 0] /C [1 0 0] /Dest [3 0 R /Fit] >>
+<< /Subtype /Link /Rect [39 115 155 140] /QuadPoints [39 140 82 140 39 115 82 115 121 140 155 140 121 115 155 115] /Border [0 0 0] /C [1 0 0] /Dest [3 0 R /Fit] >>
+<< /Subtype /Link /Rect [39 60 130 85] /Border [0 0 0] /C [0 0 1] /Dest [3 0 R /Fit] >>
+] >>
+endobj
+4 0 obj
+<< /Length 284 >>
+stream
+BT /F1 24 Tf 40 240 Td (AB CD EF GH) Tj ET
+0 0 0 rg 80 236 3 3 re f
+BT /F1 20 Tf 40 200 Td (No color) Tj ET
+q /GS gs BT /F1 20 Tf 40 160 Td (Alpha link) Tj ET Q
+BT /F1 20 Tf 40 120 Td (Quad gap end) Tj ET
+q 1 0 0 1 40 65 cm /Form Do Q
+BT /F1 16 Tf 40 25 Td (Unlinked body text) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>
+endobj
+6 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 -5 100 25] /Resources << /Font << /F1 5 0 R >> >> /Length 37 >>
+stream
+BT /F1 20 Tf 0 0 Td (Form link) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000950 00000 n 
+0000001284 00000 n 
+0000001356 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1532
+%%EOF

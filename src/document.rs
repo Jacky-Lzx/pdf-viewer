@@ -7,6 +7,9 @@ use std::path::Path;
 #[cfg(test)]
 #[path = "document/link_borders_tests.rs"]
 mod link_borders_tests;
+#[cfg(test)]
+#[path = "document/link_text_tests.rs"]
+mod link_text_tests;
 
 pub const MAX_PIXELS: f64 = 16_000_000.0;
 
