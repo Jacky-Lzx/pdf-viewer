@@ -209,21 +209,33 @@ impl PageText {
         let first = self
             .spans
             .partition_point(|span| span.range.end <= range.start);
-        for rect in self.spans[first..]
+        let mut previous_end = None;
+        for span in self.spans[first..]
             .iter()
             .take_while(|span| span.range.start < range.end)
-            .map(|span| span.rect)
-            .filter(|rect| rect.is_finite())
         {
+            let rect = span.rect;
+            if !rect.is_finite() {
+                previous_end = None;
+                continue;
+            }
+            // PDF word spacing often has no glyph rectangle, especially in
+            // justified text. Bridge those spaces, but keep column gaps apart.
+            let text_gap = previous_end.and_then(|end| self.text.get(end..span.range.start));
+            let word_space =
+                text_gap.is_some_and(|gap| !gap.is_empty() && gap.chars().all(|ch| ch == ' '));
+            let gap_limit = rect.height() * if word_space { 1.0 } else { 0.3 };
             if let Some(last) = rects.last_mut()
+                && !text_gap.is_some_and(|gap| gap.contains(['\n', '\r']))
                 && (last.y0 - rect.y0).abs() < rect.height() * 0.2
                 && rect.x0 >= last.x0
-                && rect.x0 - last.x1 < rect.height() * 0.3
+                && rect.x0 - last.x1 < gap_limit
             {
                 *last = last.union(rect);
             } else {
                 rects.push(rect);
             }
+            previous_end = Some(span.range.end);
         }
     }
 
@@ -453,6 +465,30 @@ struct TextDevice {
     previous: Option<Rect>,
 }
 
+impl TextDevice {
+    fn separator_before(&mut self, rect: Rect) {
+        if let Some(previous) = self.previous {
+            let line_height = rect.height().max(previous.height()).max(1.0);
+            if (rect.y0 - previous.y0).abs() > line_height * 0.65 {
+                self.output.text.push('\n');
+            } else if rect.x0 - previous.x1 > line_height * 0.15
+                && !self.output.text.ends_with(char::is_whitespace)
+            {
+                let start = self.output.text.len();
+                self.output.text.push(' ');
+                // Inferred word spaces need geometry too: otherwise selection
+                // endpoints snap to the neighboring glyph and omit the space.
+                if rect.x0 - previous.x1 < line_height {
+                    self.output.spans.push(TextSpan {
+                        range: start..start + 1,
+                        rect: Rect::new(previous.x1, rect.y0, rect.x0, rect.y1),
+                    });
+                }
+            }
+        }
+    }
+}
+
 impl<'a> Device<'a> for TextDevice {
     fn draw_path(&mut self, _: &BezPath, _: DrawProps<'a>, _: &DrawMode) {}
     fn push_clip_path(&mut self, _: &ClipPath) {}
@@ -476,16 +512,7 @@ impl<'a> Device<'a> for TextDevice {
             if !origin.x.is_finite() || !origin.y.is_finite() {
                 continue;
             }
-            if let Some(previous) = self.previous {
-                let line_height = rect.height().max(previous.height()).max(1.0);
-                if (rect.y0 - previous.y0).abs() > line_height * 0.65 {
-                    self.output.text.push('\n');
-                } else if rect.x0 - previous.x1 > line_height * 0.15
-                    && !self.output.text.ends_with(char::is_whitespace)
-                {
-                    self.output.text.push(' ');
-                }
-            }
+            self.separator_before(rect);
             let start = self.output.text.len();
             match unicode {
                 BfString::Char(ch) => self.output.text.push(ch),
@@ -503,6 +530,94 @@ impl<'a> Device<'a> for TextDevice {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn inferred_spaces_can_be_selected_at_either_endpoint() {
+        let mut device = TextDevice::default();
+        for (ch, x) in [('A', 0.0), ('B', 16.0), ('C', 32.0)] {
+            let rect = Rect::new(x, 0.0, x + 10.0, 10.0);
+            device.separator_before(rect);
+            let start = device.output.text.len();
+            device.output.text.push(ch);
+            device.output.spans.push(TextSpan {
+                range: start..start + 1,
+                rect,
+            });
+            device.previous = Some(rect);
+        }
+        let page = std::sync::Arc::new(device.output);
+        assert_eq!(page.text, "A B C");
+        for indexed in [false, true] {
+            let page = (*page).clone();
+            if indexed {
+                page.selection_index
+                    .set(crate::selection_index::SelectionIndex::new(&page.spans))
+                    .unwrap();
+            }
+            let mut selection = crate::selection::TextSelection::default();
+            selection.set_text(std::sync::Arc::new(page));
+            for (start, end, expected) in [
+                (13.0, 21.0, " B"),
+                (21.0, 29.0, "B "),
+                (13.0, 29.0, " B "),
+                (13.0, 13.0, " "),
+            ] {
+                for (a, b) in [(start, end), (end, start)] {
+                    selection.begin(Point::new(a, 5.0));
+                    selection.extend(Point::new(b, 5.0));
+                    assert_eq!(selection.selected_text(), Some(expected));
+                    assert_eq!(selection.rects.len(), 1);
+                    assert!(selection.rects[0].width() > 0.0);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn highlights_bridge_justified_word_spaces_without_crossing_lines_or_columns() {
+        let page = PageText {
+            text: "The decomposition and\nSC circuit".into(),
+            spans: vec![
+                TextSpan {
+                    range: 0..3,
+                    rect: Rect::new(0.0, 0.0, 20.0, 10.0),
+                },
+                TextSpan {
+                    range: 4..17,
+                    rect: Rect::new(26.0, 0.0, 80.0, 10.0),
+                },
+                TextSpan {
+                    range: 18..21,
+                    rect: Rect::new(86.0, 0.0, 100.0, 10.0),
+                },
+                TextSpan {
+                    range: 22..24,
+                    rect: Rect::new(101.0, 0.0, 115.0, 10.0),
+                },
+                TextSpan {
+                    range: 25..32,
+                    rect: Rect::new(150.0, 0.0, 180.0, 10.0),
+                },
+            ],
+            ..Default::default()
+        };
+        assert_eq!(
+            page.rects_for_range(0..21),
+            vec![Rect::new(0.0, 0.0, 100.0, 10.0)]
+        );
+        assert_eq!(page.rects_for_range(4..17), vec![page.spans[1].rect]);
+        assert_eq!(
+            page.rects_for_range(0..32),
+            vec![
+                Rect::new(0.0, 0.0, 100.0, 10.0),
+                page.spans[3].rect,
+                page.spans[4].rect,
+            ]
+        );
+        let mut next_line = page.clone();
+        next_line.spans[2].rect = Rect::new(86.0, 20.0, 100.0, 30.0);
+        assert_eq!(next_line.rects_for_range(0..21).len(), 2);
+    }
 
     #[test]
     fn one_glyph_with_long_unicode_mapping_prepares_text_indexes_without_geometry() {
