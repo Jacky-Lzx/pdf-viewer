@@ -236,8 +236,9 @@ impl Pagewing {
             ui.weak("Only enable plugins you trust. They run with your user permissions.");
             ui.add_enabled_ui(!operation_busy,|ui| ui.horizontal_wrapped(|ui| {
                 install = ui.button("Install from folder…").clicked();
-                if ui.button("Add focus reader").clicked() { example = Some(true); }
-                if ui.button("Add reference tool").clicked() { example = Some(false); }
+                if ui.button("Add focus reader").clicked() { example = Some(0); }
+                if ui.button("Add reference tool").clicked() { example = Some(1); }
+                if ui.button("Add repeated spaces").clicked() { example = Some(2); }
                 refresh = ui.button("Refresh").clicked();
                 if ui.button("Open plugins folder").clicked() { actions.push(Action::Folder(self.plugins.root.clone())); }
             }));

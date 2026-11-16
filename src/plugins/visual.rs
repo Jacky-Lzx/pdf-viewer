@@ -7,6 +7,60 @@ pub type Rect = [f64; 4];
 pub struct Line {
     pub text: String,
     pub rect: Rect,
+    pub space_runs: Vec<SpaceRun>,
+}
+
+/// Literal runs of at least two ASCII spaces, independent of line preview clipping.
+#[derive(Clone, Debug, Serialize)]
+pub struct SpaceRun {
+    pub count: usize,
+    pub rect: Rect,
+}
+
+fn space_runs(
+    text: &crate::text::PageText,
+    start: usize,
+    end: usize,
+    budget: &mut usize,
+) -> Vec<SpaceRun> {
+    let mut runs = Vec::new();
+    let mut offset = start;
+    while offset < end && *budget > 0 {
+        if text.text.as_bytes()[offset] != b' ' {
+            offset += 1;
+            continue;
+        }
+        let first = offset;
+        while offset < end && text.text.as_bytes()[offset] == b' ' {
+            offset += 1;
+        }
+        if offset - first < 2 {
+            continue;
+        }
+        let index = text.spans.partition_point(|span| span.range.end <= first);
+        let mut bounds: Option<hayro::kurbo::Rect> = None;
+        for span in text.spans[index..]
+            .iter()
+            .take_while(|span| span.range.start < offset)
+        {
+            // A single glyph may map to arbitrary Unicode text. Do not color
+            // neighboring letters when no separate space geometry is available.
+            if span.range.start >= first
+                && span.range.end <= offset
+                && valid_rect([span.rect.x0, span.rect.y0, span.rect.x1, span.rect.y1])
+            {
+                bounds = Some(bounds.map_or(span.rect, |rect| rect.union(span.rect)));
+            }
+        }
+        if let Some(rect) = bounds {
+            runs.push(SpaceRun {
+                count: offset - first,
+                rect: [rect.x0, rect.y0, rect.x1, rect.y1],
+            });
+            *budget -= 1;
+        }
+    }
+    runs
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -65,6 +119,7 @@ impl Scene {
 
 /// Build bounded line geometry once when a page's text arrives, never per frame.
 pub fn lines(text: &crate::text::PageText) -> (Vec<Line>, bool) {
+    let page_text = text;
     let mut ranges = Vec::new();
     let mut offset = 0;
     for line in text.text.split_inclusive('\n').take(2048) {
@@ -82,6 +137,7 @@ pub fn lines(text: &crate::text::PageText) -> (Vec<Line>, bool) {
         }
     }
     let truncated = offset < text.text.len();
+    let mut space_budget = 256;
     let lines = ranges
         .into_iter()
         .filter_map(|(start, end, rect)| {
@@ -93,6 +149,7 @@ pub fn lines(text: &crate::text::PageText) -> (Vec<Line>, bool) {
             }
             Some(Line {
                 text: text[..limit].trim().into(),
+                space_runs: space_runs(page_text, start, end, &mut space_budget),
                 rect: [rect.x0, rect.y0, rect.x1, rect.y1],
             })
         })
@@ -140,6 +197,38 @@ pub fn mask(page: eframe::egui::Rect, holes: &[eframe::egui::Rect]) -> Vec<efram
 mod tests {
     use super::*;
     use eframe::egui::{Rect, pos2};
+
+    #[test]
+    fn repeated_space_geometry_preserves_counts_and_ignores_single_spaces_and_newlines() {
+        let value = format!("{} A  B   C\n D", "中".repeat(50));
+        let mut text = crate::text::PageText::default();
+        text.spans = value
+            .char_indices()
+            .enumerate()
+            .map(|(i, (start, ch))| crate::text::TextSpan {
+                range: start..start + ch.len_utf8(),
+                rect: hayro::kurbo::Rect::new(i as f64 * 5.0, 0.0, i as f64 * 5.0 + 5.0, 10.0),
+            })
+            .collect();
+        text.text = value;
+        let (lines, truncated) = lines(&text);
+        assert!(!truncated);
+        assert!(lines[0].text.len() <= 128);
+        assert_eq!(
+            lines[0]
+                .space_runs
+                .iter()
+                .map(|run| run.count)
+                .collect::<Vec<_>>(),
+            [2, 3]
+        );
+        assert_eq!(lines[0].space_runs[0].rect, [260.0, 0.0, 270.0, 10.0]);
+        assert_eq!(lines[0].space_runs[1].rect, [275.0, 0.0, 290.0, 10.0]);
+        assert!(lines[1].space_runs.is_empty());
+        let mut budget = 1;
+        assert_eq!(space_runs(&text, 0, text.text.len(), &mut budget).len(), 1);
+        assert_eq!(budget, 0);
+    }
 
     #[test]
     fn overlapping_holes_are_clear_and_remaining_mask_has_no_overdraw() {

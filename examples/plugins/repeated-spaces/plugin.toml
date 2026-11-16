@@ -1,0 +1,16 @@
+api_version = 2
+name = "Repeated spaces"
+enabled = false
+command = ["python3", "-u", "plugin.py"]
+timeout_seconds = 5
+description = "Highlight literal runs of two or more spaces in the PDF text layer. Esc exits."
+version = "1.0.0"
+author = "Pagewing"
+
+[[settings]]
+key = "opacity"
+label = "Highlight opacity"
+type = "number"
+default = 0.45
+min = 0.05
+max = 1.0

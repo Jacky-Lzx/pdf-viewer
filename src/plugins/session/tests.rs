@@ -55,6 +55,38 @@ fn receive(session: &Session) -> Result<(u64, Reply), String> {
 }
 
 #[test]
+fn repeated_spaces_plugin_draws_geometry_and_clears_it_on_a_clean_page() {
+    let root = tempfile::tempdir().unwrap();
+    super::super::management::install_example(root.path(), 2).unwrap();
+    let mut plugin = Plugin::load(root.path().join("repeated-spaces")).unwrap();
+    plugin.enabled = true;
+    let session = Session::start(&plugin, eframe::egui::Context::default()).unwrap();
+    let mut first = request(1);
+    first.context.lines = Some(Arc::new(vec![Line {
+        text: "A  B".into(),
+        rect: [0.0, 0.0, 30.0, 10.0],
+        space_runs: vec![super::super::visual::SpaceRun {
+            count: 2,
+            rect: [10.0, 0.0, 20.0, 10.0],
+        }],
+    }]));
+    session.send(first).unwrap();
+    let (_, reply) = receive(&session).unwrap();
+    reply.validate(6).unwrap();
+    let scene = reply.scene.unwrap();
+    assert_eq!(scene.pages[0].rectangles.len(), 1);
+    assert_eq!(scene.pages[0].rectangles[0].rect, [10.0, 0.0, 20.0, 10.0]);
+    let mut next = request(2);
+    next.event = "page";
+    next.context.page = 4;
+    next.context.lines = Some(Arc::new(vec![]));
+    session.send(next).unwrap();
+    let (_, reply) = receive(&session).unwrap();
+    reply.validate(6).unwrap();
+    assert_eq!(reply.scene.unwrap().pages[0].rectangles.len(), 0);
+}
+
+#[test]
 fn session_keeps_one_process_and_state_across_events_and_idle_time() {
     let root = tempfile::tempdir().unwrap();
     let plugin = plugin(

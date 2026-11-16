@@ -278,26 +278,28 @@ pub fn install(root: &Path, source: &Path) -> Result<String, String> {
     Ok(plugin.id)
 }
 
-pub fn install_example(root: &Path, focus: bool) -> Result<String, String> {
+pub fn install_example(root: &Path, example: usize) -> Result<String, String> {
     let source = tempfile::tempdir().map_err(|e| e.to_string())?;
-    let id = if focus {
-        "focus-reader"
-    } else {
-        "copy-reference"
+    let (id, manifest, script) = match example {
+        0 => (
+            "focus-reader",
+            include_str!("../../examples/plugins/focus-reader/plugin.toml"),
+            include_str!("../../examples/plugins/focus-reader/plugin.py"),
+        ),
+        1 => (
+            "copy-reference",
+            include_str!("../../examples/plugins/copy-reference/plugin.toml"),
+            include_str!("../../examples/plugins/copy-reference/plugin.py"),
+        ),
+        2 => (
+            "repeated-spaces",
+            include_str!("../../examples/plugins/repeated-spaces/plugin.toml"),
+            include_str!("../../examples/plugins/repeated-spaces/plugin.py"),
+        ),
+        _ => return Err("Unknown bundled plugin".into()),
     };
     let folder = source.path().join(id);
     fs::create_dir(&folder).map_err(|e| e.to_string())?;
-    let (manifest, script) = if focus {
-        (
-            include_str!("../../examples/plugins/focus-reader/plugin.toml"),
-            include_str!("../../examples/plugins/focus-reader/plugin.py"),
-        )
-    } else {
-        (
-            include_str!("../../examples/plugins/copy-reference/plugin.toml"),
-            include_str!("../../examples/plugins/copy-reference/plugin.py"),
-        )
-    };
     fs::write(folder.join("plugin.toml"), manifest).map_err(|e| e.to_string())?;
     fs::write(folder.join("plugin.py"), script).map_err(|e| e.to_string())?;
     install(root, &folder)
@@ -405,7 +407,7 @@ mod tests {
     fn settings_roundtrip_preserves_manifest_and_rejects_invalid_values() {
         let directory = tempfile::tempdir().unwrap();
         let root = directory.path().join("config/plugins");
-        install_example(&root, true).unwrap();
+        install_example(&root, 0).unwrap();
         let manifest = fs::read(root.join("focus-reader/plugin.toml")).unwrap();
         let mut prefs = Preferences::load(&root).unwrap();
         let options = prefs.plugins.get_mut("focus-reader").unwrap();
