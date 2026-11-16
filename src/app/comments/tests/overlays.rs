@@ -304,3 +304,80 @@ fn snapshot_replacement_refreshes_equal_count_geometry_and_clicks_the_correct_pa
         assert_eq!(app.comments.other_visible.rects.capacity(), 0);
     }
 }
+
+#[test]
+fn active_comment_rings_follow_replies_keyboard_selection_and_panel_visibility() {
+    let (_root, context, mut app) = many_comments();
+    let original = std::fs::read(&app.reading.path).unwrap();
+    let mut root = app.comments.comments.items[0].clone();
+    root.kind = "Highlight".into();
+    root.has_appearance = true;
+    root.rects = vec![
+        PdfRect::new(100.0, 100.0, 200.0, 120.0),
+        PdfRect::new(100.0, 125.0, 180.0, 145.0),
+    ];
+    let mut other = root.clone();
+    other.slot = Some(1);
+    other.rects = vec![PdfRect::new(100.0, 200.0, 200.0, 220.0)];
+    let mut reply = root.reply().unwrap();
+    reply.slot = Some(2);
+    reply.rects.clear();
+    app.comments.set_comments(Comments {
+        items: vec![root.clone(), other.clone(), reply.clone()],
+        limited: false,
+    });
+    app.comments.view.update(&app.comments.comments, 0);
+    app.comments.open = true;
+    app.comments.editor = Some(reply);
+    app.scale = 1.0;
+    app.reading.rotation = 0;
+    let origin = egui::pos2(20.0, 30.0);
+    let rings = |output: &egui::FullOutput| {
+        output
+            .shapes
+            .iter()
+            .filter_map(|shape| match &shape.shape {
+                egui::Shape::Rect(rect) if rect.stroke.width >= 2.0 => {
+                    Some((rect.rect, rect.stroke))
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let (output, _) = draw(&mut app, &context, 0, origin, Vec::new(), false);
+    let initial = rings(&output);
+    assert_eq!(
+        initial.len(),
+        2,
+        "all lines of the root, not the reply or other highlight"
+    );
+    assert_eq!(
+        initial[0].1.color,
+        context.style().visuals.selection.stroke.color
+    );
+    assert!(
+        initial[0].1.width > 2.0,
+        "brief emphasis on selection change"
+    );
+    // After the pulse expires, the ring remains without requesting animation.
+    app.comments.overlay_emphasis.as_mut().unwrap().1 -= 1.0;
+    let (output, _) = draw(&mut app, &context, 0, origin, Vec::new(), false);
+    let settled = rings(&output);
+    assert_eq!(settled.len(), 2);
+    assert_eq!(settled[0].1.width, 2.0);
+    assert_eq!(settled[0].0, initial[0].0);
+    // A new unsaved reply still resolves the saved parent's highlight.
+    app.comments.editor = Some(root.reply().unwrap());
+    assert_eq!(app.active_comment_overlay(&context), Some(0));
+    context.memory_mut(|m| m.request_focus(egui::Id::new("pagewing-comment-filter")));
+    app.comments.view.select(1);
+    assert_eq!(app.active_comment_overlay(&context), Some(1));
+    let (output, _) = draw(&mut app, &context, 0, origin, Vec::new(), false);
+    assert_eq!(rings(&output).len(), 1);
+    assert!(rings(&output)[0].0.top() > settled[1].0.bottom());
+    app.set_comments_open(&context, false);
+    let (output, _) = draw(&mut app, &context, 0, origin, Vec::new(), false);
+    assert!(rings(&output).is_empty());
+    assert!(app.comments.overlay_emphasis.is_none());
+    assert_eq!(std::fs::read(&app.reading.path).unwrap(), original);
+}

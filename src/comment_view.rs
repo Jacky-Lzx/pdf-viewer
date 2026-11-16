@@ -42,6 +42,7 @@ pub struct CommentView {
     pub filter: CommentFilter,
     threads: Vec<(usize, usize)>,
     parents: Vec<Option<usize>>,
+    overlay_roots: Vec<usize>,
     // Scratch tables are sized to the snapshot and reused across filters.
     matched: Vec<bool>,
     retained: Vec<bool>,
@@ -63,11 +64,13 @@ impl CommentView {
     pub fn set_comments(&mut self, comments: &Comments) {
         self.threads = comments.thread_rows();
         self.parents.clear();
+        self.overlay_roots.resize(comments.items.len(), 0);
         let mut ancestors = Vec::new();
         for &(index, depth) in &self.threads {
             ancestors.truncate(depth);
             self.parents.push(ancestors.last().copied());
             ancestors.push(index);
+            self.overlay_roots[index] = ancestors[0];
         }
         self.overlays.clear();
         for (index, comment) in comments.items.iter().enumerate() {
@@ -280,6 +283,11 @@ impl CommentView {
                 .min(self.visible.len() - 1),
         );
         self.reveal = true;
+    }
+
+    /// Resolve replies to their thread root, independent of sidebar filters.
+    pub fn overlay_root(&self, index: usize) -> Option<usize> {
+        self.overlay_roots.get(index).copied()
     }
 
     /// Page painting is independent of the sidebar's filters.

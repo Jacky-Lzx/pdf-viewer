@@ -55,6 +55,7 @@ pub(super) struct CommentUi {
     visible: crate::visible_rects::VisibleRects<(usize, usize), false>,
     other_visible: crate::visible_rects::VisibleRects<(usize, usize), false>,
     pub editor: Option<Comment>,
+    overlay_emphasis: Option<(usize, f64)>,
     original: String,
     original_review: ReviewStatus,
     original_marked: bool,
@@ -77,6 +78,7 @@ impl CommentUi {
             self.clear_filter_navigation();
             self.filter_input = Default::default();
         }
+        self.overlay_emphasis = None;
         self.view.set_comments(&comments);
         self.cards.clear();
         self.visible = Default::default();
@@ -505,6 +507,26 @@ impl Pagewing {
         }
     }
 
+    // Follow the same selection policy as the sidebar cards. Draft replies
+    // have no saved slot yet, so resolve their parent instead.
+    fn active_comment_overlay(&self, context: &egui::Context) -> Option<usize> {
+        if !self.comments.open {
+            return None;
+        }
+        let index = if self.comment_filter_focused(context) {
+            self.comments.view.selected()?
+        } else {
+            let editor = self.comments.editor.as_ref()?;
+            let id = editor.id().or(editor.parent)?;
+            self.comments
+                .comments
+                .items
+                .iter()
+                .position(|c| c.id() == Some(id))?
+        };
+        self.comments.view.overlay_root(index)
+    }
+
     pub(super) fn comment_overlays(
         &mut self,
         ui: &mut egui::Ui,
@@ -512,6 +534,15 @@ impl Pagewing {
         page_rect: egui::Rect,
         dimensions: [f32; 2],
     ) {
+        let active = self.active_comment_overlay(ui.ctx());
+        let now = ui.input(|input| input.time);
+        if self.comments.overlay_emphasis.map(|(index, _)| index) != active {
+            self.comments.overlay_emphasis = active.map(|index| (index, now));
+        }
+        let pulse = self.comments.overlay_emphasis.map_or(0.0, |(_, since)| {
+            (1.0 - ((now - since) / 0.45).clamp(0.0, 1.0)) as f32
+        });
+        let accent = ui.visuals().selection.stroke.color;
         let view = crate::visible_rects::PageView {
             document: self.id,
             page,
@@ -559,6 +590,19 @@ impl Pagewing {
                         4.0,
                         Color32::from_rgb(215, 145, 30),
                     );
+                }
+            }
+            if active == Some(index) {
+                // Screen-space widths stay readable at every PDF zoom level.
+                // Keep the PDF appearance and text unobscured beneath the ring.
+                ui.painter().rect_stroke(
+                    rect.expand(2.0),
+                    2.0,
+                    egui::Stroke::new(2.0 + 1.5 * pulse, accent),
+                    egui::StrokeKind::Outside,
+                );
+                if pulse > 0.0 {
+                    ui.ctx().request_repaint();
                 }
             }
             if !self.selection.active {
