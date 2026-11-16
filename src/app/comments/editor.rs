@@ -16,7 +16,6 @@ impl Pagewing {
             return false;
         };
         let top = ui.cursor().top();
-        ui.separator();
         ui.label(format!(
             "{} · page {}",
             if comment.slot.is_none() {

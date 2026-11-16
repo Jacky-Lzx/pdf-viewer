@@ -55,6 +55,7 @@ pub(super) struct CommentUi {
     visible: crate::visible_rects::VisibleRects<(usize, usize), false>,
     other_visible: crate::visible_rects::VisibleRects<(usize, usize), false>,
     pub editor: Option<Comment>,
+    editor_height: Option<f32>,
     overlay_emphasis: Option<(usize, f64)>,
     original: String,
     original_review: ReviewStatus,
@@ -448,9 +449,9 @@ impl Pagewing {
                         let remaining =
                             (panel_height - (ui.cursor().top() - content_top)).max(40.0);
                         let list_height = if self.comments.editor.is_some() {
-                            // Leave room for the editor; its actions are pinned
-                            // below this scroll area even for a very long draft.
-                            (remaining * 0.3).clamp(40.0, 160.0)
+                            let editor = self.comments.editor_height.unwrap_or(200.0)
+                                .clamp(180.0, (remaining - 52.0).max(180.0));
+                            (remaining - editor - 12.0).max(40.0)
                         } else {
                             remaining
                         };
@@ -463,6 +464,24 @@ impl Pagewing {
                             && self.comment_filter_focused(context);
                         if confirm && !self.loading && !self.comments.busy() {
                             selected = self.comments.view.selected();
+                        }
+                        if self.comments.editor.is_some() {
+                            let (rect, _) = ui.allocate_exact_size(
+                                egui::vec2(ui.available_width(), 8.0),
+                                egui::Sense::hover(),
+                            );
+                            let response = ui.interact(rect, egui::Id::new("pagewing-comment-splitter"), egui::Sense::drag());
+                            let response = response.on_hover_cursor(egui::CursorIcon::ResizeVertical)
+                                .on_hover_text("Drag to resize the comment editor");
+                            let stroke = ui.style().interact(&response).fg_stroke;
+                            ui.painter().hline(rect.x_range(), rect.center().y, stroke);
+                            if response.dragged() {
+                                let current = self.comments.editor_height.unwrap_or(200.0)
+                                    .clamp(180.0, (remaining - 52.0).max(180.0));
+                                self.comments.editor_height = Some((current - response.drag_delta().y)
+                                    .clamp(180.0, (remaining - 52.0).max(180.0)));
+                                context.request_repaint();
+                            }
                         }
                         let editor_height = panel_height - (ui.cursor().top() - content_top);
                         if self.comment_editor_fields(ui, editor_height) {

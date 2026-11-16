@@ -2071,3 +2071,49 @@ fn narrow_comment_status_menu_keeps_full_labels_selectable() {
         assert_eq!(app.comments.view.rows().len(), 80);
     }
 }
+
+#[test]
+fn comment_editor_splitter_drags_and_keeps_the_draft() {
+    let (_root, context, mut app) = saved_comment_editor();
+    for _ in 0..3 {
+        frame(&mut app, &context, Vec::new());
+    }
+    let id = egui::Id::new("pagewing-comment-splitter");
+    let initial = context.read_response(id).unwrap().rect.center();
+    assert!(
+        initial.y > 350.0,
+        "list should get most of the available height"
+    );
+    let draft = app.comments.editor.as_ref().unwrap().contents.clone();
+    frame(
+        &mut app,
+        &context,
+        vec![
+            Event::PointerMoved(initial),
+            Event::PointerButton {
+                pos: initial,
+                pressed: true,
+                button: egui::PointerButton::Primary,
+                modifiers: Modifiers::NONE,
+            },
+        ],
+    );
+    let target = initial - egui::vec2(0.0, 90.0);
+    frame(&mut app, &context, vec![Event::PointerMoved(target)]);
+    frame(
+        &mut app,
+        &context,
+        vec![Event::PointerButton {
+            pos: target,
+            pressed: false,
+            button: egui::PointerButton::Primary,
+            modifiers: Modifiers::NONE,
+        }],
+    );
+    for _ in 0..3 {
+        frame(&mut app, &context, Vec::new());
+    }
+    assert!(app.comments.editor_height.unwrap() > 250.0);
+    assert!(context.read_response(id).unwrap().rect.center().y < initial.y - 50.0);
+    assert_eq!(app.comments.editor.as_ref().unwrap().contents, draft);
+}
