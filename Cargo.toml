@@ -26,6 +26,7 @@ shlex = "2.0.1"
 libc = "0.2"
 
 [patch.crates-io]
+winit = { path = "vendor/winit" }
 # Display weight and link appearance; see vendor/hayro/PAGEWING.md.
 hayro = { path = "vendor/hayro" }
 
