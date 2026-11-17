@@ -180,7 +180,7 @@ pub(super) struct InputButtons {
     pub zoom: Option<Id>,
     pub view_menu: Option<Id>,
     pub comment_filter_menu: Option<Id>,
-    pub comment_status_menu: Option<Id>,
+    pub comment_status_button: Option<Id>,
     pub comment_actions_menu: Option<Id>,
     pub restore_deleted: Option<Id>,
     pub reload_changed: Option<Id>,
@@ -242,7 +242,6 @@ impl InputButtons {
             self.search_history,
             self.view_menu,
             self.comment_filter_menu,
-            self.comment_status_menu,
             self.comment_actions_menu,
         ]
         .into_iter()

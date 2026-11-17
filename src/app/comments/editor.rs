@@ -53,15 +53,15 @@ impl Pagewing {
             .y
             .max(ui.spacing().icon_width)
             .max(line);
-        let controls = button
+        let controls = 4.0 * button
             + checkbox
-            + 2.0 * spacing
+            + 5.0 * spacing
             + if comment.states.is_empty() {
                 0.0
             } else {
                 button + spacing
             };
-        let height = (available_height - (ui.cursor().top() - top) - controls).clamp(80.0, 280.0);
+        let height = (available_height - (ui.cursor().top() - top) - controls).clamp(32.0, 280.0);
         // A queued save must still receive this batch's text;
         // other editor actions already stay disabled via busy.
         changed |= super::body::show(
@@ -73,15 +73,16 @@ impl Pagewing {
             !saving && !read_only,
         );
         ui.add_enabled_ui(!busy && !comment.locked, |ui| {
-            let status = format!("Status: {}", comment.review.label());
-            let response = super::menus::button(ui, "comment-status", &status, 220.0);
-            self.input_buttons.comment_status_menu = Some(response.id);
-            changed |= super::menus::choices(
-                ui,
-                &response,
-                &mut comment.review,
-                ReviewStatus::ALL.map(|review| (review, review.label())),
-            );
+            ui.label("Status");
+            ui.horizontal_wrapped(|ui| {
+                for review in ReviewStatus::ALL {
+                    let response = ui.selectable_value(&mut comment.review, review, review.label());
+                    if review == ReviewStatus::None {
+                        self.input_buttons.comment_status_button = Some(response.id);
+                    }
+                    changed |= response.changed();
+                }
+            });
             changed |= ui
                 .checkbox(&mut comment.marked, "Marked (Acrobat checkmark)")
                 .changed();

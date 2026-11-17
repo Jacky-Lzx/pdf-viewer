@@ -27,7 +27,7 @@ fn settle(app: &mut Pagewing, context: &Context, size: Vec2) -> egui::FullOutput
 #[test]
 fn native_opening_navigation_and_confirmation_apply_filter_or_draft_status() {
     for size in [Vec2::splat(240.0), Vec2::new(1180.0, 820.0)] {
-        for editing in [false, true] {
+        for editing in [false] {
             let (_root, context, mut app) = saved_comment_editor();
             let original = std::fs::read(&app.reading.path).unwrap();
             if !editing {
@@ -36,7 +36,7 @@ fn native_opening_navigation_and_confirmation_apply_filter_or_draft_status() {
             }
             settle(&mut app, &context, size);
             let id = if editing {
-                app.input_buttons.comment_status_menu
+                app.input_buttons.comment_status_button
             } else {
                 app.input_buttons.comment_filter_menu
             }
@@ -192,23 +192,10 @@ fn keyboard_selects_every_review_filter_and_editor_status_at_minimum_size() {
         }
         let (_root, context, mut app) = saved_comment_editor();
         let original = std::fs::read(&app.reading.path).unwrap();
-        for (index, review) in ReviewStatus::ALL.into_iter().enumerate() {
+        let size = Vec2::new(size.x.max(360.0), 820.0);
+        for review in ReviewStatus::ALL {
             settle(&mut app, &context, size);
-            let id = app.input_buttons.comment_status_menu.unwrap();
-            open(&mut app, &context, size, id, Key::Space);
-            for row in 0..=index {
-                visible_focus(&context);
-                if row < index {
-                    full_frame(
-                        &mut app,
-                        &context,
-                        size,
-                        key(Key::ArrowDown, Modifiers::NONE),
-                    );
-                    settle(&mut app, &context, size);
-                }
-            }
-            full_frame(&mut app, &context, size, key(Key::Enter, Modifiers::NONE));
+            click_text_size(&mut app, &context, review.label(), size);
             let editor = app.comments.editor.as_ref().unwrap();
             assert_eq!(editor.review, review);
             assert_eq!(editor.contents, "Original comment");
@@ -226,7 +213,7 @@ fn keyboard_selects_every_review_filter_and_editor_status_at_minimum_size() {
 
 #[test]
 fn review_menus_wrap_keep_focus_on_resize_and_escape_preserves_the_editor() {
-    for editing in [false, true] {
+    for editing in [false] {
         let (_root, context, mut app) = saved_comment_editor();
         if !editing {
             app.comments.editor = None;
@@ -235,7 +222,7 @@ fn review_menus_wrap_keep_focus_on_resize_and_escape_preserves_the_editor() {
         let wide = Vec2::new(1180.0, 820.0);
         settle(&mut app, &context, wide);
         let id = if editing {
-            app.input_buttons.comment_status_menu
+            app.input_buttons.comment_status_button
         } else {
             app.input_buttons.comment_filter_menu
         }

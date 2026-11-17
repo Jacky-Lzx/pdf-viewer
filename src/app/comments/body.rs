@@ -21,7 +21,7 @@ pub(super) fn show(
     let editor = egui::ScrollArea::vertical()
         .id_salt("pagewing-comment-body")
         .max_height(height)
-        .min_scrolled_height(80.0)
+        .min_scrolled_height(height.min(80.0))
         .animated(false)
         .show(ui, |ui| {
             ui.add_enabled_ui(editable, |ui| {

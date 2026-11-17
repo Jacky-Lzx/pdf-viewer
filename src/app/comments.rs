@@ -319,7 +319,7 @@ impl Pagewing {
     pub(super) fn comments_sidebar(&mut self, context: &egui::Context) {
         self.input_buttons.close_comments = None;
         self.input_buttons.comment_filter_menu = None;
-        self.input_buttons.comment_status_menu = None;
+        self.input_buttons.comment_status_button = None;
         self.input_buttons.comment_actions_menu = None;
         self.comments.region = None;
         let save_requested = self.comments.save_requested;

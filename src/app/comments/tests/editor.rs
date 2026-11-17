@@ -101,7 +101,7 @@ fn long_comment_caret_scrolls_without_hiding_filters_or_status_controls() {
     assert!(body_cursor_visible(&output, &body, body.chars().count()));
     for id in [
         egui::Id::new("pagewing-comment-filter"),
-        app.input_buttons.comment_status_menu.unwrap(),
+        app.input_buttons.comment_status_button.unwrap(),
     ] {
         let response = context.read_response(id).unwrap();
         assert!(

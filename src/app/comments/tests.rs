@@ -459,7 +459,6 @@ fn reply_buttons_nested_threads_status_controls_and_draft_protection() {
         app.comments.comments.thread_rows(),
         [(0, 0), (1, 1), (2, 2)]
     );
-    click_text(&mut app, &context, "Status: None");
     click_text(&mut app, &context, "Completed / resolved");
     assert_eq!(
         app.comments.editor.as_ref().unwrap().review,
@@ -2008,7 +2007,7 @@ fn comment_filters_keep_the_panel_inside_narrow_windows_for_every_status() {
 }
 
 #[test]
-fn narrow_comment_status_menu_keeps_full_labels_selectable() {
+fn narrow_comment_status_button_keeps_full_labels_selectable() {
     let (_root, context, mut app) = many_comments();
     for size in [Vec2::new(240.0, 400.0), Vec2::new(360.0, 540.0)] {
         for _ in 0..4 {
