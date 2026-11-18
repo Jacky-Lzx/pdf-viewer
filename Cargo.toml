@@ -29,6 +29,7 @@ libc = "0.2"
 winit = { path = "vendor/winit" }
 # Display weight and link appearance; see vendor/hayro/PAGEWING.md.
 hayro = { path = "vendor/hayro" }
+hayro-interpret = { path = "vendor/hayro-interpret" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.5"

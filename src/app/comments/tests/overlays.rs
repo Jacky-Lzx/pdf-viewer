@@ -13,6 +13,9 @@ fn reference(
 ) -> Vec<(egui::Id, egui::Rect, egui::Rect)> {
     let mut regions = Vec::new();
     for &index in app.comments.view.overlays(page) {
+        if !app.comments.view.overlay_visible(index) {
+            continue;
+        }
         let comment = &app.comments.comments.items[index];
         for (part, &rect) in comment.rects.iter().enumerate() {
             let rect = app
@@ -141,10 +144,6 @@ fn cached_overlay_paint_and_hit_regions_match_while_views_and_selection_change()
         items,
         limited: false,
     });
-    // Sidebar filtering must not hide annotations on the page.
-    app.comments.view.filter.query = "not in any saved comment".into();
-    app.comments.view.update(&app.comments.comments, 0);
-    assert!(app.comments.view.rows().is_empty());
     for rotation in 0..4 {
         app.reading.rotation = rotation;
         for scale in [0.5, 1.0, 2.0] {
@@ -380,4 +379,22 @@ fn active_comment_rings_follow_replies_keyboard_selection_and_panel_visibility()
     assert!(rings(&output).is_empty());
     assert!(app.comments.overlay_emphasis.is_none());
     assert_eq!(std::fs::read(&app.reading.path).unwrap(), original);
+}
+
+#[test]
+fn comment_filters_hide_paint_and_restore_it_when_cleared() {
+    let (_root, context, mut app) = many_comments();
+    let origin = egui::pos2(100.0, 100.0);
+    app.comments.view.filter.query = "no matching saved comment".into();
+    app.comments.view.update(&app.comments.comments, 0);
+    app.sync_comment_highlights();
+    let (output, _) = draw(&mut app, &context, 0, origin, Vec::new(), false);
+    assert!(app.comments.visible.indices.is_empty());
+    assert!(!app.comments.hidden_comments.is_empty());
+    app.comments.view.filter = CommentFilter::default();
+    app.comments.view.update(&app.comments.comments, 0);
+    app.sync_comment_highlights();
+    assert!(app.comments.hidden_comments.is_empty());
+    assert_matches_reference(&mut app, &context, 0, origin);
+    drop(output);
 }

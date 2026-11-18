@@ -290,7 +290,12 @@ impl CommentView {
         self.overlay_roots.get(index).copied()
     }
 
-    /// Page painting is independent of the sidebar's filters.
+    pub fn overlay_visible(&self, index: usize) -> bool {
+        self.filter == CommentFilter::default()
+            || (self.filtering.is_none() && self.applied.is_some() && self.retained[index])
+    }
+
+    /// Root annotations retained by the current comment filter.
     pub fn overlays(&self, page: usize) -> &[usize] {
         self.overlays.get(&page).map_or(&[], Vec::as_slice)
     }

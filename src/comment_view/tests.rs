@@ -580,3 +580,27 @@ fn keyboard_selection_clamps_each_motion_and_refilter_resets_it() {
     assert_eq!(view.selected(), Some(2));
     assert_eq!(view.selected_row(), Some(0));
 }
+
+#[test]
+fn matching_reply_retains_its_root_highlight_only() {
+    let comments = Comments {
+        items: vec![
+            comment(0, 0, None, "root"),
+            comment(0, 1, Some(CommentId { page: 0, slot: 0 }), "needle"),
+            comment(0, 2, None, "other"),
+        ],
+        limited: false,
+    };
+    let mut view = CommentView::default();
+    view.set_comments(&comments);
+    view.filter.query = "needle".into();
+    view.update(&comments, 0);
+    assert!(view.overlay_visible(0));
+    assert!(!view.overlay_visible(2));
+    view.filter.query = "absent".into();
+    view.update(&comments, 0);
+    assert!(!view.overlay_visible(0));
+    view.filter = CommentFilter::default();
+    view.update(&comments, 0);
+    assert!(view.overlay_visible(2));
+}

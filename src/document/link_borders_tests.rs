@@ -186,3 +186,18 @@ fn link_borders_match_full_page_exports_and_rotated_viewport_tiles() {
     .unwrap();
     assert!(image.pixels.iter().any(|p| p.g() == 255 && p.r() == 0));
 }
+
+#[test]
+fn hidden_annotation_slots_omit_embedded_appearances_and_restore_them() {
+    let pdf = fixture("/C [1 0 0] /AP << /N 4 0 R >>");
+    let cache = RenderCache::new();
+    let mut settings = RenderSettings::default();
+    let visible = rasterize_pixels_with_settings(&pdf, &cache, 0, 400, &settings).unwrap();
+    assert_eq!(pixel(&visible, 80, 170), [0, 0, 255]);
+    settings.hidden_annotations = vec![0].into();
+    let hidden = rasterize_pixels_with_settings(&pdf, &cache, 0, 400, &settings).unwrap();
+    assert_eq!(pixel(&hidden, 80, 170), [255; 3]);
+    settings.hidden_annotations = Default::default();
+    let restored = rasterize_pixels_with_settings(&pdf, &cache, 0, 400, &settings).unwrap();
+    assert_eq!(restored.pixels, visible.pixels);
+}

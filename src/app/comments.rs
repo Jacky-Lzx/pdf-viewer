@@ -56,6 +56,7 @@ pub(super) struct CommentUi {
     other_visible: crate::visible_rects::VisibleRects<(usize, usize), false>,
     pub editor: Option<Comment>,
     editor_height: Option<f32>,
+    hidden_comments: Vec<(usize, usize)>,
     overlay_emphasis: Option<(usize, f64)>,
     original: String,
     original_review: ReviewStatus,
@@ -316,7 +317,39 @@ impl Pagewing {
             .delete_comment(self.id, self.reading.path.clone(), comment);
     }
 
+    fn sync_comment_highlights(&mut self) {
+        let hidden: Vec<_> = self
+            .comments
+            .comments
+            .items
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| !self.comments.view.overlay_visible(*i))
+            .filter_map(|(_, c)| c.slot.map(|slot| (c.page, slot)))
+            .collect();
+        if hidden != self.comments.hidden_comments {
+            self.comments.hidden_comments = hidden.clone();
+            self.appearance_revision = self.worker.set_hidden_comments(hidden);
+            self.cache.clear();
+            self.thumbnails.clear();
+            self.requested = None;
+            self.comments.visible.invalidate();
+            self.comments.other_visible.invalidate();
+        }
+    }
+
     pub(super) fn comments_sidebar(&mut self, context: &egui::Context) {
+        if self.comments.loaded {
+            self.comments.view.update_for(
+                &self.comments.comments,
+                self.nav.page,
+                std::time::Duration::from_millis(4),
+            );
+            if self.comments.view.progress().is_some() {
+                context.request_repaint();
+            }
+        }
+        self.sync_comment_highlights();
         self.input_buttons.close_comments = None;
         self.input_buttons.comment_filter_menu = None;
         self.input_buttons.comment_status_button = None;
@@ -426,6 +459,7 @@ impl Pagewing {
                         }
                         let focused = self.comment_filter_focused(context);
                         self.comments.advance_filter(self.nav.page, focused, std::time::Duration::from_millis(4));
+                        self.sync_comment_highlights();
                         if let Some((scanned, total)) = self.comments.view.progress() {
                             ui.horizontal(|ui| {
                                 ui.spinner();
@@ -579,16 +613,21 @@ impl Pagewing {
             // set_comments releases both buffers when the snapshot changes.
             &mut self.comments.other_visible
         };
+        let comment_view = &self.comments.view;
         let comments = &self.comments.comments.items;
         visible.update_keyed(
             view,
-            self.comments.view.overlays(page).iter().flat_map(|&index| {
-                comments[index]
-                    .rects
-                    .iter()
-                    .enumerate()
-                    .map(move |(part, &rect)| ((index, part), rect))
-            }),
+            comment_view
+                .overlays(page)
+                .iter()
+                .filter(|&&index| comment_view.overlay_visible(index))
+                .flat_map(|&index| {
+                    comments[index]
+                        .rects
+                        .iter()
+                        .enumerate()
+                        .map(move |(part, &rect)| ((index, part), rect))
+                }),
         );
         let mut selected = None;
         for (&(index, part), &rect) in visible.indices.iter().zip(&visible.rects) {

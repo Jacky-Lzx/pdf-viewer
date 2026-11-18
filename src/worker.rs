@@ -152,8 +152,9 @@ struct Pending {
     stop: bool,
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 struct TextStyle {
+    hidden_comments: std::sync::Arc<[(usize, usize)]>,
     weight: f32,
     link_text_colors: bool,
     revision: u64,
@@ -222,7 +223,7 @@ type Shared = Arc<(Mutex<Pending>, Condvar)>;
 
 // Palettes are fixed for a worker's lifetime. Text appearance can change between
 // renders; its revision follows every result through the bounded event queue.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 struct RenderAppearance {
     colors: crate::page_colors::PageColors,
     settings: hayro::RenderSettings,
@@ -282,6 +283,7 @@ impl Worker {
                 weight: appearance.settings.text_embolden,
                 link_text_colors: appearance.settings.link_text_colors,
                 revision: 0,
+                hidden_comments: Default::default(),
             },
             ..Default::default()
         };
@@ -400,7 +402,15 @@ impl Worker {
                     }
                     if let Some((pdf, active_id, watch)) = &mut active
                         && std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                            session(pdf, *active_id, watch, &state, &tx, &context, appearance);
+                            session(
+                                pdf,
+                                *active_id,
+                                watch,
+                                &state,
+                                &tx,
+                                &context,
+                                appearance.clone(),
+                            );
                         }))
                         .is_err()
                     {
@@ -429,6 +439,16 @@ impl Worker {
     pub fn set_text_embolden(&self, weight: f32) -> u64 {
         self.update(|pending| {
             pending.text_style.weight = weight;
+            pending.text_style.revision = pending.text_style.revision.wrapping_add(1);
+            pending.render.clear();
+            pending.thumbnails.clear();
+            pending.text_style.revision
+        })
+    }
+
+    pub fn set_hidden_comments(&self, hidden: Vec<(usize, usize)>) -> u64 {
+        self.update(|pending| {
+            pending.text_style.hidden_comments = hidden.into();
             pending.text_style.revision = pending.text_style.revision.wrapping_add(1);
             pending.render.clear();
             pending.thumbnails.clear();
@@ -708,7 +728,7 @@ fn session(
             }
             Job::Render(key, revision) | Job::Thumbnail(key, revision) => {
                 let thumbnail = matches!(job, Job::Thumbnail(..));
-                let style = shared.0.lock().unwrap().text_style;
+                let style = shared.0.lock().unwrap().text_style.clone();
                 if style.weight != rendered_weight {
                     render_cache.clear_text_weight_cache();
                     rendered_weight = style.weight;
@@ -716,7 +736,12 @@ fn session(
                 let settings = hayro::RenderSettings {
                     text_embolden: style.weight,
                     link_text_colors: style.link_text_colors,
-                    ..appearance.settings
+                    hidden_annotations: style
+                        .hidden_comments
+                        .iter()
+                        .filter_map(|&(page, slot)| (page == key.page).then_some(slot))
+                        .collect(),
+                    ..appearance.settings.clone()
                 };
                 let start = Instant::now();
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -1310,7 +1335,7 @@ mod tests {
             ..Default::default()
         };
         let colors = crate::page_colors::PageColors::default();
-        let worker = Worker::with_appearance(egui::Context::default(), colors, settings);
+        let worker = Worker::with_appearance(egui::Context::default(), colors, settings.clone());
         worker.open(1, path.clone(), String::new());
         assert!(matches!(receive(&worker), Event::Opened { .. }));
         let pdf = document::load(&path, "").unwrap();

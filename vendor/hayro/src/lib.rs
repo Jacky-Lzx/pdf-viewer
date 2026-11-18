@@ -216,7 +216,7 @@ impl<'a> RenderCache<'a> {
 }
 
 /// Settings for rendering a page.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct RenderSettings {
     /// Whether all images should forcibly be rendered with bilinear interpolation.
     pub force_image_interpolation: bool,
@@ -228,6 +228,8 @@ pub struct RenderSettings {
     pub link_text_colors: bool,
     /// Draw fallback borders for links without an explicit appearance stream.
     pub link_borders: bool,
+    /// Raw annotation slots omitted from the current page.
+    pub hidden_annotations: std::sync::Arc<[usize]>,
 }
 
 impl Default for RenderSettings {
@@ -237,6 +239,7 @@ impl Default for RenderSettings {
             text_embolden: 0.0,
             link_text_colors: false,
             link_borders: false,
+            hidden_annotations: Default::default(),
         }
     }
 }
@@ -325,7 +328,7 @@ pub fn render_into<'a>(
         Rect::new(0.0, 0.0, ctx.width() as f64, ctx.height() as f64),
         &cache.interpreter_cache,
         page.xref(),
-        interpreter_settings.clone(),
+        InterpreterSettings { hidden_annotations: render_settings.hidden_annotations.clone(), ..interpreter_settings.clone() },
     );
     ctx.take_current_state();
     ctx.reset_mask();
