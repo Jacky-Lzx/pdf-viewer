@@ -362,7 +362,8 @@ mod tests {
             target.unwrap(),
             crate::synctex::Target {
                 page: 1,
-                rect: [90.0, 212.0, 390.0, 224.0]
+                rect: [90.0, 212.0, 390.0, 224.0],
+                pdf_sha256: None,
             }
         );
         assert_eq!(options.focus, Some(false));

@@ -203,6 +203,7 @@ fn check_snapshot_changes(page: usize) {
             id: app.id,
             dimensions: app.dimensions.clone(),
             sync_geometry: Vec::new(),
+            pdf_sha256: String::new(),
             info: Default::default(),
             outline: Box::default(),
             labels: Default::default(),

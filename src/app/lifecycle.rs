@@ -362,6 +362,7 @@ mod tests {
                 id: app.id,
                 dimensions: vec![[600.0, 800.0]; 2],
                 sync_geometry: Vec::new(),
+                pdf_sha256: String::new(),
                 info: Default::default(),
                 outline: Box::default(),
                 labels: Default::default(),

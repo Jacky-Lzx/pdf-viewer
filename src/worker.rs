@@ -42,6 +42,7 @@ pub enum Event {
         id: u64,
         dimensions: Vec<[f32; 2]>,
         sync_geometry: Vec<crate::synctex::PageGeometry>,
+        pdf_sha256: String,
         info: crate::document_info::DocumentInfo,
         // Titles and tree indexes are ready for display and filtering. Boxing
         // keeps this large model out of every bounded-queue event slot.
@@ -359,7 +360,14 @@ impl Worker {
                             return Ok(None);
                         }
                         let info = crate::document_info::DocumentInfo::read(&pdf);
-                        Ok::<_, LoadError>(Some((pdf, dimensions, outline, labels, info, watch)))
+                        let Some(pdf_sha256) =
+                            crate::synctex::document_digest(pdf.data().as_ref(), cancelled)
+                        else {
+                            return Ok(None);
+                        };
+                        Ok::<_, LoadError>(Some((
+                            pdf, dimensions, outline, labels, info, watch, pdf_sha256,
+                        )))
                     }))
                     .unwrap_or_else(|_| {
                         Err("The PDF engine could not process this document.".into())
@@ -370,7 +378,7 @@ impl Worker {
                         continue;
                     }
                     match result {
-                        Ok(Some((pdf, dimensions, outline, labels, info, watch))) => {
+                        Ok(Some((pdf, dimensions, outline, labels, info, watch, pdf_sha256))) => {
                             let sync_geometry = pdf
                                 .pages()
                                 .iter()
@@ -384,6 +392,7 @@ impl Worker {
                                     id,
                                     dimensions,
                                     sync_geometry,
+                                    pdf_sha256,
                                     info,
                                     outline,
                                     labels,

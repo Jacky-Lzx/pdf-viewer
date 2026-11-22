@@ -14,6 +14,7 @@ use std::{
 pub(super) struct SyncUi {
     pub server: Option<Server>,
     pub geometry: Vec<PageGeometry>,
+    pdf_sha256: String,
     options: Options,
     pending: Option<Target>,
     highlight: Option<(usize, Rect, Instant)>,
@@ -21,6 +22,21 @@ pub(super) struct SyncUi {
 }
 
 impl SyncUi {
+    pub fn opened(&mut self, geometry: Vec<PageGeometry>, pdf_sha256: String) {
+        if self.pdf_sha256 != pdf_sha256 {
+            self.highlight = None;
+        }
+        self.geometry = geometry;
+        self.pdf_sha256 = pdf_sha256;
+    }
+
+    fn matches_digest(&self, target: &Target) -> bool {
+        target
+            .pdf_sha256
+            .as_ref()
+            .is_none_or(|digest| self.pdf_sha256.eq_ignore_ascii_case(digest))
+    }
+
     pub fn cancel_pending(&mut self) {
         self.pending = None;
     }
@@ -28,6 +44,7 @@ impl SyncUi {
     pub fn clear_document(&mut self) {
         self.server = None;
         self.geometry.clear();
+        self.pdf_sha256.clear();
         self.pending = None;
         self.highlight = None;
         self.reverse = None;
@@ -57,8 +74,10 @@ impl Pagewing {
             if self.comment_change_blocked(context) {
                 return;
             }
+            let already_displayed =
+                target.pdf_sha256.is_some() && self.synctex.matches_digest(&target);
             self.synctex.pending = Some(target);
-            if !self.loading && self.nav.count > 0 {
+            if !already_displayed && !self.loading && self.nav.count > 0 {
                 // A forward search commonly follows a rebuild. Load that PDF before
                 // applying the new coordinates, even if the watcher hasn't fired yet.
                 self.reload(context);
@@ -84,7 +103,12 @@ impl Pagewing {
             && self.nav.count > 0
             && let Some(target) = self.synctex.pending.take()
         {
-            if let Some(geometry) = self.synctex.geometry.get(target.page).copied() {
+            if !self.synctex.matches_digest(&target) {
+                self.error = Some(
+                    "The PDF changed after the location was calculated. Run forward search again."
+                        .into(),
+                );
+            } else if let Some(geometry) = self.synctex.geometry.get(target.page).copied() {
                 let rect = geometry.render_rect(target.rect);
                 self.jump(target.page);
                 self.pending_offset = None;
@@ -151,12 +175,13 @@ impl Pagewing {
         );
         let point = geometry.source_point(point);
         let pdf = self.reading.path.clone();
+        let pdf_sha256 = self.synctex.pdf_sha256.clone();
         let (tx, receiver) = mpsc::channel();
         self.synctex.reverse = Some((self.id, receiver));
         let context = ui.ctx().clone();
         std::thread::spawn(move || {
             let result = if let Some(command) = &options.position_command {
-                synctex::launch_position(command, &pdf, page, point)
+                synctex::launch_position(command, &pdf, page, point, &pdf_sha256)
                     .map(|()| format!("SyncTeX · page {} sent to editor", page + 1))
             } else {
                 synctex::reverse(&pdf, page, point, &options).and_then(|source| {
@@ -255,6 +280,7 @@ mod tests {
             target: Some(Target {
                 page: 1,
                 rect: [50.0, 400.0, 100.0, 415.0],
+                pdf_sha256: None,
             }),
             ..Default::default()
         };
@@ -312,6 +338,65 @@ mod tests {
                 .iter()
                 .any(|c| matches!(c, egui::ViewportCommand::Focus))
         );
+    }
+
+    #[test]
+    fn versioned_forward_search_uses_the_displayed_pdf_bytes() {
+        let directory = tempfile::tempdir().unwrap();
+        let pdf = directory.path().join("mapped.pdf");
+        let before = include_bytes!("../../assets/pagewing-guide.pdf");
+        let after = include_bytes!("../../tests/fixtures/render-crop.pdf");
+        let digest = |bytes: &[u8]| synctex::document_digest(bytes, || false).unwrap();
+        let same = digest(before);
+        let updated = digest(after);
+        assert_ne!(same, updated);
+
+        fs::write(&pdf, before).unwrap();
+        let context = egui::Context::default();
+        let mut app = Pagewing::with_context(
+            &context,
+            Some(pdf.clone()),
+            None,
+            directory.path().join("library.json"),
+        );
+        let request = |page, pdf_sha256| Request {
+            target: Some(Target {
+                page,
+                rect: [40.0, 70.0, 100.0, 85.0],
+                pdf_sha256: Some(pdf_sha256),
+            }),
+            options: Options {
+                focus: Some(false),
+                ..Default::default()
+            },
+        };
+        wait(&mut app, &context, |a| !a.loading && a.nav.count > 1);
+        assert_eq!(app.synctex.pdf_sha256, same);
+        app.configure_synctex(request(1, same.clone()), &context);
+        assert!(!app.loading, "a matching document should not reload");
+        wait(&mut app, &context, |a| {
+            a.nav.page == 1 && a.synctex.highlight.is_some()
+        });
+        let id = app.id;
+
+        fs::write(&pdf, after).unwrap();
+        app.configure_synctex(request(0, updated.clone()), &context);
+        assert!(app.loading, "a new target must wait for its PDF bytes");
+        wait(&mut app, &context, |a| {
+            !a.loading && a.nav.page == 0 && a.synctex.highlight.is_some()
+        });
+        assert_eq!(app.id, id);
+        assert_eq!(app.synctex.pdf_sha256, updated);
+        assert!(app.error.is_none());
+
+        app.synctex.highlight = None;
+        app.configure_synctex(request(0, same), &context);
+        wait(&mut app, &context, |a| !a.loading && a.error.is_some());
+        assert!(
+            app.synctex.highlight.is_none(),
+            "stale coordinates must not be painted"
+        );
+        assert!(app.error.as_ref().unwrap().message.contains("PDF changed"));
     }
 
     #[test]
@@ -506,7 +591,7 @@ mod tests {
 
         // The LSP integration must work even without any local SyncTeX mapping.
         fs::remove_file(aux.join("main.synctex")).unwrap();
-        let callback = vec!["python3".into(), "-c".into(), "import sys,json,pathlib; pathlib.Path(sys.argv[1]).write_text(json.dumps(sys.argv[2:]))".into(), capture.to_str().unwrap().into(), "%f".into(), "%p".into(), "%x".into(), "%y".into()];
+        let callback = vec!["python3".into(), "-c".into(), "import sys,json,pathlib; pathlib.Path(sys.argv[1]).write_text(json.dumps(sys.argv[2:]))".into(), capture.to_str().unwrap().into(), "%f".into(), "%p".into(), "%x".into(), "%y".into(), "%s".into()];
         for continuous in [false, true] {
             for rotation in 0..4 {
                 fs::remove_file(&capture).unwrap();
@@ -572,6 +657,7 @@ mod tests {
                     fs::canonicalize(root.join("build/main.pdf")).unwrap()
                 );
                 assert_eq!(args[1], "2");
+                assert_eq!(args[4], app.synctex.pdf_sha256);
                 assert!(
                     (args[2].parse::<f64>().unwrap() - (target.rect[0] + target.rect[2]) * 0.5)
                         .abs()

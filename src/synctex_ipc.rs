@@ -173,6 +173,7 @@ mod tests {
             target: Some(Target {
                 page: 4,
                 rect: [10.0, 20.0, 30.0, 40.0],
+                pdf_sha256: None,
             }),
             ..Default::default()
         };

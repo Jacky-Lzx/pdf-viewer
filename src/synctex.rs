@@ -2,8 +2,10 @@
 use hayro::hayro_interpret::TransformExt;
 use hayro::kurbo::{Affine, Point, Rect};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::{
     ffi::OsString,
+    fmt::Write as _,
     path::{Path, PathBuf},
     process::Command,
 };
@@ -29,6 +31,8 @@ pub struct Source {
 pub struct Target {
     pub page: usize,
     pub rect: [f64; 4],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pdf_sha256: Option<String>,
 }
 
 impl Target {
@@ -42,6 +46,7 @@ impl Target {
             v: Option<f64>,
             width: Option<f64>,
             height: Option<f64>,
+            pdf_sha256: Option<String>,
         }
         let location: Location = serde_json::from_str(value)
             .map_err(|e| format!("Invalid SyncTeX location JSON: {e}"))?;
@@ -64,7 +69,11 @@ impl Target {
                     .into(),
             ),
         };
-        let target = Self { page, rect };
+        let target = Self {
+            page,
+            rect,
+            pdf_sha256: location.pdf_sha256,
+        };
         if !location.x.is_finite() || !location.y.is_finite() || !target.valid() {
             return Err("Invalid SyncTeX page or coordinates".into());
         }
@@ -73,6 +82,9 @@ impl Target {
 
     pub fn valid(&self) -> bool {
         self.page < 1_000_000
+            && self.pdf_sha256.as_ref().is_none_or(|digest| {
+                digest.len() == 64 && digest.bytes().all(|byte| byte.is_ascii_hexdigit())
+            })
             && self.rect.iter().all(|v| v.is_finite() && v.abs() < 1e9)
             && self.rect[0] <= self.rect[2]
             && self.rect[1] <= self.rect[3]
@@ -218,6 +230,7 @@ fn parse_target(output: &str) -> Option<Target> {
         let target = Target {
             page,
             rect: [x, baseline - height, x + width, baseline],
+            pdf_sha256: None,
         };
         target.valid().then_some(target)
     })
@@ -300,12 +313,29 @@ pub fn launch_editor(parts: &[String], source: &Source) -> Result<(), String> {
     Ok(())
 }
 
+/// Hash the exact bytes retained by the renderer and allow a superseded load to stop.
+pub fn document_digest(bytes: &[u8], cancelled: impl Fn() -> bool) -> Option<String> {
+    let mut digest = Sha256::new();
+    for chunk in bytes.chunks(4 * 1024 * 1024) {
+        if cancelled() {
+            return None;
+        }
+        digest.update(chunk);
+    }
+    let mut hex = String::with_capacity(64);
+    for byte in digest.finalize() {
+        write!(&mut hex, "{byte:02x}").expect("write to String");
+    }
+    Some(hex)
+}
+
 /// Run an editor-owned coordinate callback without invoking SyncTeX or a shell.
 pub fn launch_position(
     parts: &[String],
     pdf: &Path,
     page: usize,
     point: Point,
+    pdf_sha256: &str,
 ) -> Result<(), String> {
     let expand = |part: &str| {
         let mut output = OsString::new();
@@ -320,6 +350,7 @@ pub fn launch_position(
                 Some('p') => output.push((page + 1).to_string()),
                 Some('x') => output.push(point.x.to_string()),
                 Some('y') => output.push(point.y.to_string()),
+                Some('s') => output.push(pdf_sha256),
                 Some('%') => output.push("%"),
                 Some(c) => {
                     output.push("%");
@@ -364,6 +395,21 @@ mod tests {
         assert!(
             parse_target("SyncTeX result begin\nOutput:x\nPage:1\nx:NaN\ny:1\nSyncTeX result end")
                 .is_none()
+        );
+    }
+
+    #[test]
+    fn location_digest_is_optional_and_must_be_a_sha256() {
+        let digest = document_digest(b"abc", || false).unwrap();
+        assert_eq!(
+            digest,
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        let json = serde_json::json!({ "page": 1, "x": 70.0, "y": 200.0, "pdf_sha256": digest });
+        let location = Target::from_location(&json.to_string()).unwrap();
+        assert_eq!(location.pdf_sha256.as_deref(), json["pdf_sha256"].as_str());
+        assert!(
+            Target::from_location(r#"{"page":1,"x":70,"y":200,"pdf_sha256":"invalid"}"#).is_err()
         );
     }
 

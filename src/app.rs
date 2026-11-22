@@ -839,6 +839,7 @@ impl Pagewing {
                     id,
                     dimensions,
                     sync_geometry,
+                    pdf_sha256,
                     info,
                     outline,
                     labels,
@@ -878,7 +879,7 @@ impl Pagewing {
                         name.is_ascii_lowercase() && mark.page < dimensions.len()
                     });
                     self.dimensions = dimensions;
-                    self.synctex.geometry = sync_geometry;
+                    self.synctex.opened(sync_geometry, pdf_sha256);
                     self.continuous_layout = crate::continuous::Layout::default();
                     self.clear_multi_page_buffers();
                     self.continuous_link_request = None;

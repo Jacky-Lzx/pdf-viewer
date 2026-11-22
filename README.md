@@ -117,6 +117,8 @@ require('tex-tools').setup({
 
 阅读器集成接口：`--synctex-location JSON` 接收 `{page,x,y,h?,v?,width?,height?}`（与 TeXquill 相同：页码从 1 开始，未旋转页面左上角为原点，单位为 1/72 英寸；高亮框四个字段需一起提供）。`--inverse-search-position COMMAND` 将 PDF 路径 `%f`、页码 `%p`、坐标 `%x`/`%y` 交给客户端处理，不运行本地 SyncTeX；它与源码回调 `--inverse-search` 互斥。两种回调均先拆分引号再替换占位符，`%%` 表示百分号。`--no-focus` 让打开或复用窗口时不请求焦点；实际表现受窗口系统控制。重启 Neovim 或其 LSP 后，再从编辑器执行一次 View/ForwardSearch，重新关联 PDF 会话。回调仅导航到请求对应的 PDF/项目，旧请求结果会被忽略。
 
+编辑器可以在位置 JSON 中附上 `pdf_sha256`。Pagewing 会先加载并核对 PDF 的内容摘要，再显示对应页的高亮。反向位置回调中的 `%s` 会替换为阅读器当前显示的 PDF 的 SHA-256，供调用者校验点击与映射是否来自同一版本。PageBraid 的原生 PDF 源码映射使用这两个字段与 Pagewing 交互。
+
 ## 高亮与 comment
 
 正文中的 PDF 链接文字着色与阅读器补绘的链接边框默认关闭。按 `F8` 或选择 **View → Color link text** 可切换着色；可配置命令名为 `link_text_colors`。启用后使用 PDF 声明的链接颜色，没有可用颜色时使用蓝色。仅给链接区域内的文字字形着色，保留相邻正文、图片、普通图形和文字透明度；链接提供 `QuadPoints` 时按其各段范围判断。单页、连续、双页布局、缩略图和 PNG 导出均支持，缩放和旋转后仍可点击，按 `f` 可用键盘提示选择链接。着色适用于常用轮廓字体；Type 3 字体及图案填充文字保留原始外观。
