@@ -224,14 +224,14 @@ pub fn commands() -> &'static [Command] {
                 "Next page",
                 false,
                 "Shift+J",
-                "Shift+J|Shift+L|PageDown|CloseBracket",
+                "Shift+J|PageDown|CloseBracket",
             ),
             (
                 "previous_page",
                 "Previous page",
                 false,
                 "PageUp",
-                "PageUp|OpenBracket",
+                "Shift+K|PageUp|OpenBracket",
             ),
             ("first_page", "First page", false, "Home", "Home"),
             (
@@ -277,7 +277,7 @@ pub fn commands() -> &'static [Command] {
                 "Forward to next view",
                 false,
                 "Alt+ArrowRight",
-                "Shift+K|Alt+ArrowRight|Ctrl+I",
+                "Shift+L|Alt+ArrowRight|Ctrl+I",
             ),
             (
                 "next_chapter",

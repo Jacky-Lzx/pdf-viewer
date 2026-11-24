@@ -791,10 +791,6 @@ impl Pagewing {
                     let n = self.nav.take_count();
                     self.scroll(Vec2::new(0.0, -60.0 * n as f32), true);
                 }
-                Key::L if modifiers.shift => {
-                    let n = self.nav.take_count();
-                    self.step(n as isize);
-                }
                 Key::H | Key::ArrowLeft => {
                     let n = self.nav.take_count();
                     self.scroll(Vec2::new(-60.0 * n as f32, 0.0), false);

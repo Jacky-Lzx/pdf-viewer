@@ -27,7 +27,7 @@ stream
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 555 Td (A native PDF reader, written in Rust.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 527 Td (Designed for Linux and macOS. Made for your keyboard.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 499 Td () Tj ET
-0.16 0.18 0.18 rg BT /F1 12 Tf 48 471 Td (Press j and k to scroll. Press ] and [ to turn pages.) Tj ET
+0.16 0.18 0.18 rg BT /F1 12 Tf 48 471 Td (Press j and k to scroll. Press J and K to turn pages.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 443 Td (Type gg for the first page, or G for the last.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 415 Td (Type 3G to jump directly to page three.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 387 Td () Tj ET
@@ -41,20 +41,21 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
 endobj
 8 0 obj
-<< /Length 1052 >>
+<< /Length 1151 >>
 stream
 0.984 0.980 0.965 rg 0 0 600 800 re f
 0.16 0.45 0.36 rg 48 708 48 5 re f
 0.16 0.45 0.36 rg BT /F2 11 Tf 48 675 Td (NAVIGATION) Tj ET
 0.16 0.18 0.18 rg BT /F2 29 Tf 48 620 Td (Find your way.) Tj ET
 0.16 0.18 0.18 rg BT /F1 12 Tf 48 555 Td (j / k / h / l     Scroll in four directions.) Tj ET
-0.16 0.18 0.18 rg BT /F1 12 Tf 48 527 Td (] / [             Next / previous page.) Tj ET
-0.16 0.18 0.18 rg BT /F1 12 Tf 48 499 Td (gg / G            First / last page.) Tj ET
-0.16 0.18 0.18 rg BT /F1 12 Tf 48 471 Td (42G               Jump to page 42.) Tj ET
-0.16 0.18 0.18 rg BT /F1 12 Tf 48 443 Td (Ctrl+d / Ctrl+u   Move half a screen.) Tj ET
-0.16 0.18 0.18 rg BT /F1 12 Tf 48 415 Td (Space             Move down a screen.) Tj ET
-0.16 0.18 0.18 rg BT /F1 12 Tf 48 387 Td () Tj ET
-0.16 0.18 0.18 rg BT /F1 12 Tf 48 359 Td (Drag the page to pan. Press p to fit the page.) Tj ET
+0.16 0.18 0.18 rg BT /F1 12 Tf 48 527 Td (J / K             Next / previous page.) Tj ET
+0.16 0.18 0.18 rg BT /F1 12 Tf 48 499 Td (H / L             Back / forward in view history.) Tj ET
+0.16 0.18 0.18 rg BT /F1 12 Tf 48 471 Td (gg / G            First / last page.) Tj ET
+0.16 0.18 0.18 rg BT /F1 12 Tf 48 443 Td (42G               Jump to page 42.) Tj ET
+0.16 0.18 0.18 rg BT /F1 12 Tf 48 415 Td (Ctrl+d / Ctrl+u   Move half a screen.) Tj ET
+0.16 0.18 0.18 rg BT /F1 12 Tf 48 387 Td (Space             Move down a screen.) Tj ET
+0.16 0.18 0.18 rg BT /F1 12 Tf 48 359 Td () Tj ET
+0.16 0.18 0.18 rg BT /F1 12 Tf 48 331 Td (Drag the page to pan. Press p to fit the page.) Tj ET
 0.82 0.83 0.80 RG 0.5 w 48 80 m 552 80 l S
 0.42 0.46 0.43 rg BT /F1 10 Tf 48 55 Td (PAGEWING / A KEYBOARD-DRIVEN PDF READER) Tj ET
 0.16 0.18 0.18 rg BT /F1 10 Tf 535 55 Td (ii) Tj ET
@@ -193,26 +194,26 @@ xref
 0000000792 00000 n 
 0000002058 00000 n 
 0000002194 00000 n 
-0000003298 00000 n 
-0000003435 00000 n 
-0000004575 00000 n 
-0000004713 00000 n 
-0000006089 00000 n 
-0000006227 00000 n 
-0000007312 00000 n 
-0000007450 00000 n 
-0000008460 00000 n 
-0000008534 00000 n 
-0000008636 00000 n 
-0000008757 00000 n 
-0000008867 00000 n 
-0000008979 00000 n 
-0000009086 00000 n 
-0000009187 00000 n 
-0000009231 00000 n 
-0000009275 00000 n 
+0000003397 00000 n 
+0000003534 00000 n 
+0000004674 00000 n 
+0000004812 00000 n 
+0000006188 00000 n 
+0000006326 00000 n 
+0000007411 00000 n 
+0000007549 00000 n 
+0000008559 00000 n 
+0000008633 00000 n 
+0000008735 00000 n 
+0000008856 00000 n 
+0000008966 00000 n 
+0000009078 00000 n 
+0000009185 00000 n 
+0000009286 00000 n 
+0000009330 00000 n 
+0000009374 00000 n 
 trailer
 << /Size 27 /Root 1 0 R >>
 startxref
-9341
+9440
 %%EOF

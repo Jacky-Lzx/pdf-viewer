@@ -248,7 +248,7 @@ fn shifted(key_code: Key) -> Vec<Event> {
 }
 
 #[test]
-fn uppercase_h_and_k_restore_complete_views_and_stop_at_history_boundaries() {
+fn uppercase_h_and_l_restore_complete_views_and_stop_at_history_boundaries() {
     for (continuous, facing) in [(false, false), (true, false), (false, true)] {
         let (_root, context, mut app) = app();
         let first = app.current_position();
@@ -262,37 +262,39 @@ fn uppercase_h_and_k_restore_complete_views_and_stop_at_history_boundaries() {
         assert_position(&mut app, &first);
         frame(&mut app, &context, 1180.0, shifted(Key::H));
         assert_position(&mut app, &first);
-        frame(&mut app, &context, 1180.0, shifted(Key::K));
+        frame(&mut app, &context, 1180.0, shifted(Key::L));
         assert_position(&mut app, &second);
-        frame(&mut app, &context, 1180.0, shifted(Key::K));
+        frame(&mut app, &context, 1180.0, shifted(Key::L));
         assert_position(&mut app, &second);
     }
 }
 
 #[test]
-fn history_letter_shortcuts_keep_counts_and_stay_inside_search_input() {
+fn page_and_history_letter_shortcuts_keep_counts_and_stay_inside_search_input() {
     let (_root, context, mut app) = app();
     app.jump(1);
-    app.jump(3);
-    app.jump(5);
-    let mut events = key(Key::Num2);
-    events.extend(shifted(Key::H));
-    frame(&mut app, &context, 1180.0, events);
-    assert_eq!(app.nav.page, 1);
-    assert!(app.nav.prefix.is_empty());
-    let mut events = key(Key::Num2);
-    events.extend(shifted(Key::K));
-    frame(&mut app, &context, 1180.0, events);
-    assert_eq!(app.nav.page, 5);
-    assert!(app.nav.prefix.is_empty());
+    for (letter, page) in [
+        (Key::J, 3),
+        (Key::J, 5),
+        (Key::H, 1),
+        (Key::L, 5),
+        (Key::K, 3),
+    ] {
+        let mut events = key(Key::Num2);
+        events.extend(shifted(letter));
+        frame(&mut app, &context, 1180.0, events);
+        assert_eq!(app.nav.page, page);
+        assert!(app.nav.prefix.is_empty());
+    }
     app.search_open = true;
     app.search_focus = true;
     frame(&mut app, &context, 1180.0, Vec::new());
-    let mut events = shifted(Key::H);
-    events.push(Event::Text("H".into()));
-    events.extend(shifted(Key::K));
-    events.push(Event::Text("K".into()));
+    let mut events = Vec::new();
+    for (letter, text) in [(Key::H, "H"), (Key::L, "L"), (Key::J, "J"), (Key::K, "K")] {
+        events.extend(shifted(letter));
+        events.push(Event::Text(text.into()));
+    }
     frame(&mut app, &context, 1180.0, events);
-    assert_eq!(app.query, "HK");
-    assert_eq!(app.nav.page, 5);
+    assert_eq!(app.query, "HLJK");
+    assert_eq!(app.nav.page, 3);
 }

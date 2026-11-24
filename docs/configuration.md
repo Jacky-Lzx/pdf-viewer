@@ -123,7 +123,7 @@ link_text_colors = ["F8"]
 | `scroll_down` | Scroll down without turning pages |
 | `scroll_up` | Scroll up without turning pages |
 | `history_back` | Back to previous view（默认 `Shift+H`、`Alt+ArrowLeft`） |
-| `history_forward` | Forward to next view（默认 `Shift+K`、`Alt+ArrowRight`、`Ctrl+I`） |
+| `history_forward` | Forward to next view（默认 `Shift+L`、`Alt+ArrowRight`、`Ctrl+I`） |
 | `next_bookmark` | Next bookmark |
 | `previous_bookmark` | Previous bookmark |
 | `next_chapter` | Next chapter start (`Alt+ArrowDown`) |

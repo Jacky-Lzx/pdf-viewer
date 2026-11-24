@@ -10,7 +10,10 @@ const RESULT_NAVIGATION: (&str, &str) = (
 
 pub(super) const SHORTCUTS: &[(&str, &str)] = &[
     ("j / k / h / l", "Scroll down / up / left / right"),
-    ("J / PageUp   or   ] / [", "Next / previous page"),
+    (
+        "J / K   or   ] / [   or   PageDown / PageUp",
+        "Next / previous page",
+    ),
     ("gg / G", "First / last page"),
     ("42G   or   42 Enter", "Go to page 42"),
     (
@@ -44,7 +47,7 @@ pub(super) const SHORTCUTS: &[(&str, &str)] = &[
         "Scroll down / up without turning pages, optional count",
     ),
     (
-        "H / K   or   Alt+Left / Alt+Right",
+        "H / L   or   Alt+Left / Alt+Right",
         "Back to previous view / forward to next view",
     ),
     ("+ / −  ·  Ctrl/Cmd++ / −", "Zoom in / out"),
